@@ -1,0 +1,22 @@
+name: ci
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: rustup target add wasm32-unknown-unknown
+      - run: cargo fetch --locked
+      - name: Format, lint and test offline
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          unshare --map-current-user --keep-caps --net sh -ec '
+            ip link set lo up
+            cargo fmt --all --check
+            cargo clippy --frozen --workspace --all-targets -- -D warnings
+            cargo test --frozen --workspace
+          '

@@ -1,0 +1,17 @@
+{
+  "note": "An unsupported zone replays using the recorded UTC offset in seconds.",
+  "tz": "XYZ-5:30",
+  "timezoneOffset": 19800,
+  "now": "2026-03-08T06:30:00Z",
+  "columns": 120,
+  "config": {
+    "display": { "timeFormat": "absolute", "hourCycle": "h23" }
+  },
+  "stdin": {
+    "model": { "display_name": "Opus" },
+    "rate_limits": {
+      "five_hour": { "used_percentage": 25, "resets_at": 1772955000 }
+    }
+  },
+  "expect": ["exit 0", "contains 13:00", "lacks 02:30", "lacks 07:30"]
+}

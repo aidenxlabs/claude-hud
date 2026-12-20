@@ -1,0 +1,1193 @@
+[
+  {
+    "key": "language",
+    "default": "en",
+    "accepts": "\"en\" | \"zh\" | \"zh-Hans\" | \"zh-Hant\" | \"zh-TW\" | \"pt-BR\"",
+    "freeText": false,
+    "rule": "oneOf",
+    "choices": [
+      "en",
+      "zh",
+      "zh-Hans",
+      "zh-Hant",
+      "zh-TW",
+      "pt-BR"
+    ],
+    "description": "HUD label language. Use `zh` or `zh-Hans` for Simplified Chinese and `zh-Hant` or `zh-TW` for Traditional Chinese, and `pt-BR` for Brazilian Portuguese."
+  },
+  {
+    "key": "lineLayout",
+    "default": "expanded",
+    "accepts": "\"compact\" | \"expanded\"",
+    "freeText": false,
+    "rule": "oneOf",
+    "choices": [
+      "compact",
+      "expanded"
+    ],
+    "description": "Layout: `expanded` (multi-line) or `compact` (single line)"
+  },
+  {
+    "key": "showSeparators",
+    "default": false,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "In `compact` layout, draw a rule between the session line and the activity lines"
+  },
+  {
+    "key": "pathLevels",
+    "default": 1,
+    "accepts": "1 | 2 | 3 | \"full\"",
+    "freeText": false,
+    "rule": "oneOf",
+    "choices": [
+      1,
+      2,
+      3,
+      "full"
+    ],
+    "description": "Directory levels to show in project path, or `full` to show the entire absolute path"
+  },
+  {
+    "key": "maxWidth",
+    "default": null,
+    "accepts": "a positive number, or null",
+    "freeText": false,
+    "rule": "width",
+    "description": "Optional fallback width used only when terminal width detection fails completely"
+  },
+  {
+    "key": "forceMaxWidth",
+    "default": false,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Always use `maxWidth` when it is set, even if terminal width detection returns a smaller value"
+  },
+  {
+    "key": "elementOrder",
+    "default": [
+      "project",
+      "addedDirs",
+      "context",
+      "usage",
+      "promptCache",
+      "cacheHitRate",
+      "memory",
+      "environment",
+      "tools",
+      "skills",
+      "mcp",
+      "agents",
+      "todos",
+      "sessionTime"
+    ],
+    "accepts": "a list of \"project\" | \"addedDirs\" | \"context\" | \"usage\" | \"promptCache\" | \"cacheHitRate\" | \"memory\" | \"environment\" | \"tools\" | \"skills\" | \"mcp\" | \"agents\" | \"todos\" | \"sessionTime\" | \"sessionTokens\" | \"cost\" | \"compactions\"",
+    "freeText": false,
+    "rule": "names",
+    "choices": [
+      "project",
+      "addedDirs",
+      "context",
+      "usage",
+      "promptCache",
+      "cacheHitRate",
+      "memory",
+      "environment",
+      "tools",
+      "skills",
+      "mcp",
+      "agents",
+      "todos",
+      "sessionTime",
+      "sessionTokens",
+      "cost",
+      "compactions"
+    ],
+    "description": "Expanded-mode element order. Omit entries to hide them in expanded mode. Existing configs keep their explicit order until updated. `sessionTokens` isn't in the default order: add it to place the `display.showSessionTokens` summary like any other element, for example in a `display.mergeGroups` group with `project`. Left out, it stays on its own last line. `cost` works the same way: left out, the cost segment stays on the first line (where `projectLineOrder` can move it); added, it becomes its own element, for example `\"context\",\"usage\",\"cost\"` in `elementOrder` with `[\"context\",\"usage\",\"cost\"]` in `display.mergeGroups` puts it beside context and usage. `compactions` (the `display.showCompactions` count) works like `sessionTokens`: left out, it stays on its own last line; added, it takes its place, for example in a `[\"context\",\"compactions\",\"usage\"]` group."
+  },
+  {
+    "key": "projectLineOrder",
+    "default": [],
+    "accepts": "a list of \"model\" | \"project\" | \"advisor\" | \"sessionName\" | \"version\" | \"extra\" | \"duration\" | \"cost\" | \"speed\" | \"auth\" | \"compactions\" | \"agentCount\" | \"workflowCount\"",
+    "freeText": false,
+    "rule": "names",
+    "choices": [
+      "model",
+      "project",
+      "advisor",
+      "sessionName",
+      "version",
+      "extra",
+      "duration",
+      "cost",
+      "speed",
+      "auth",
+      "compactions",
+      "agentCount",
+      "workflowCount"
+    ],
+    "description": "Optional leading order of segments *within* the first line, in both layouts. Visibility stays with the `display.show*` flags, and omitted segments retain their existing renderer order. `model` covers provider + model + effort (plus the context bar in compact mode); `project` covers path + added dirs + git as one segment. Example: `[\"project\",\"model\"]` puts the project/git block before the model badge. `compactions` (the `display.showCompactions` count) can only be ordered this way in the compact layout; in the expanded layout, place it with `elementOrder`."
+  },
+  {
+    "key": "gitStatus.enabled",
+    "default": true,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Show git branch in HUD"
+  },
+  {
+    "key": "gitStatus.showDirty",
+    "default": true,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Show `*` for uncommitted changes"
+  },
+  {
+    "key": "gitStatus.showAheadBehind",
+    "default": false,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Show `↑N ↓N` for ahead/behind remote"
+  },
+  {
+    "key": "gitStatus.showFileStats",
+    "default": false,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Show file change counts `!M +A ✘D ?U`"
+  },
+  {
+    "key": "gitStatus.showWorktree",
+    "default": false,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "In a linked git worktree, show its name after the branch, e.g. `git:(feat/x) ⎇ feat-x`"
+  },
+  {
+    "key": "gitStatus.branchOverflow",
+    "default": "truncate",
+    "accepts": "\"truncate\" | \"wrap\"",
+    "freeText": false,
+    "rule": "oneOf",
+    "choices": [
+      "truncate",
+      "wrap"
+    ],
+    "description": "Keep current truncation behavior or let the git block wrap onto its own line boundary when possible"
+  },
+  {
+    "key": "gitStatus.protectedBranches",
+    "default": [],
+    "accepts": "a list of branch names",
+    "freeText": true,
+    "rule": "branchNames",
+    "description": "Branch names to flag, e.g. `[\"main\", \"master\"]`. On a listed branch the name shows as `🚨main🚨` in the critical color. Names match exactly. Empty by default"
+  },
+  {
+    "key": "gitStatus.pushWarningThreshold",
+    "default": 0,
+    "accepts": "a whole number, 0 or more",
+    "freeText": false,
+    "rule": "floorAtLeastZero",
+    "description": "Color the ahead count with the warning color at or above this unpushed-commit count (`0` disables it)"
+  },
+  {
+    "key": "gitStatus.pushCriticalThreshold",
+    "default": 0,
+    "accepts": "a whole number, 0 or more",
+    "freeText": false,
+    "rule": "floorAtLeastZero",
+    "description": "Color the ahead count with the critical color at or above this unpushed-commit count (`0` disables it)"
+  },
+  {
+    "key": "jjStatus.enabled",
+    "default": false,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Opt in to jj (Jujutsu) status. When enabled and a real `.jj` directory is found, jj is used instead of git for that repo — never both"
+  },
+  {
+    "key": "jjStatus.showDirty",
+    "default": true,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Show `*` when the working-copy commit differs from its parent"
+  },
+  {
+    "key": "jjStatus.showConflicts",
+    "default": true,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Show a `!conflict` marker when the working-copy commit has an unresolved conflict"
+  },
+  {
+    "key": "display.showModel",
+    "default": true,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Show model name `[Opus]`"
+  },
+  {
+    "key": "display.showProject",
+    "default": true,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Show the project path"
+  },
+  {
+    "key": "display.showLaunchDir",
+    "default": false,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Prefix the project path with the name of the directory Claude Code was launched in, when the shown path doesn't already include it (e.g. `my-repo › src`). No effect with `pathLevels: \"full\"`"
+  },
+  {
+    "key": "display.showAddedDirs",
+    "default": true,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Show extra workspace directories from `/add-dir` (e.g. `+sparkle +lib-foo`); empty array renders nothing. In both layouts at most 5 dirs render (overflow shown as `+N more`) and basenames are truncated to 24 chars with `…`"
+  },
+  {
+    "key": "display.addedDirsLayout",
+    "default": "inline",
+    "accepts": "\"inline\" | \"line\"",
+    "freeText": false,
+    "rule": "oneOf",
+    "choices": [
+      "inline",
+      "line"
+    ],
+    "description": "`inline` puts dirs next to the project name with a `+name` prefix per dir; `line` renders them on a separate `Added dirs: name1, name2` line (no `+` prefix, comma-separated)"
+  },
+  {
+    "key": "display.showContextBar",
+    "default": true,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Show visual context bar `████░░░░░░`"
+  },
+  {
+    "key": "display.contextValue",
+    "default": "percent",
+    "accepts": "\"percent\" | \"tokens\" | \"remaining\" | \"both\"",
+    "freeText": false,
+    "rule": "oneOf",
+    "choices": [
+      "percent",
+      "tokens",
+      "remaining",
+      "both"
+    ],
+    "description": "Context display format (`45%`, `45k/200k`, `55%` remaining, or `45% (45k/200k)`)"
+  },
+  {
+    "key": "display.showConfigCounts",
+    "default": false,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Show CLAUDE.md, rules, MCPs, hooks counts"
+  },
+  {
+    "key": "display.showCost",
+    "default": false,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Show the session cost Claude Code reports (`cost.total_cost_usd`)"
+  },
+  {
+    "key": "display.showRoutedCost",
+    "default": false,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Also show cost for Bedrock and Vertex sessions, which `showCost` hides because they bill through the cloud provider. Requires `showCost`"
+  },
+  {
+    "key": "display.showDailyCost",
+    "default": false,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Show today's cumulative spend across sessions as `Today $12.34`, accumulated from the native `cost.total_cost_usd` into a small per-day ledger in the plugin data directory. Resets at local midnight. Independent of `showCost`"
+  },
+  {
+    "key": "display.showWeeklyCost",
+    "default": false,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Show this week's spend as `Week $123.45`, from the same ledger as `showDailyCost`. By default the week is the 7-day quota window, which only subscribers have; `weeklyCostPeriod` can make it a calendar week instead"
+  },
+  {
+    "key": "display.weeklyCostPeriod",
+    "default": "quota",
+    "accepts": "\"quota\" | \"monday\" | \"tuesday\" | \"wednesday\" | \"thursday\" | \"friday\" | \"saturday\" | \"sunday\"",
+    "freeText": false,
+    "rule": "oneOf",
+    "choices": [
+      "quota",
+      "monday",
+      "tuesday",
+      "wednesday",
+      "thursday",
+      "friday",
+      "saturday",
+      "sunday"
+    ],
+    "description": "What `showWeeklyCost` counts. `quota` follows the 7-day quota window and needs subscriber usage data; a weekday from `monday` to `sunday` starts each week at 00:00 local time on that day, so it works with an API key too. The `Weekly` usage bar always follows the quota window"
+  },
+  {
+    "key": "display.showDuration",
+    "default": false,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Show how long the session has been running, e.g. `⏱ 5m`"
+  },
+  {
+    "key": "display.showSpeed",
+    "default": false,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Show the latest response's output speed `out: 42.1 tok/s`"
+  },
+  {
+    "key": "display.showTokenBreakdown",
+    "default": true,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Show token details at high context (85%+)"
+  },
+  {
+    "key": "display.showUsage",
+    "default": true,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Show Claude subscriber usage limits when available"
+  },
+  {
+    "key": "display.usageValue",
+    "default": "percent",
+    "accepts": "\"percent\" | \"remaining\"",
+    "freeText": false,
+    "rule": "oneOf",
+    "choices": [
+      "percent",
+      "remaining"
+    ],
+    "description": "Usage display format (`25%` used, or `75%` remaining)"
+  },
+  {
+    "key": "display.usageBarEnabled",
+    "default": true,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Display usage as visual bar instead of text"
+  },
+  {
+    "key": "display.showResetLabel",
+    "default": true,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Show the `resets in` prefix before usage countdowns"
+  },
+  {
+    "key": "display.usageCompact",
+    "default": false,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Display usage in a shorter text form such as `5h: 25% (1h 30m)`; takes precedence over `display.usageBarEnabled`"
+  },
+  {
+    "key": "display.showModelScopedUsage",
+    "default": true,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Show the per-model weekly windows (`model_scoped`, e.g. Fable), whether they arrive on stdin or from the external usage snapshot. Set to `false` to render the usage line as if the payload carried none of them"
+  },
+  {
+    "key": "display.usagePace",
+    "default": false,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Colour usage windows amber or red, marked `▲`, when they are on track to run out before they reset"
+  },
+  {
+    "key": "display.showTools",
+    "default": false,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Show tools activity line"
+  },
+  {
+    "key": "display.showSkills",
+    "default": false,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Show active Skills detected from `Skill` tool invocations"
+  },
+  {
+    "key": "display.showMcp",
+    "default": false,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Show active MCP servers detected from `mcp__server__tool` invocations"
+  },
+  {
+    "key": "display.toolNameMaxLength",
+    "default": 0,
+    "accepts": "a whole number, 0 or more",
+    "freeText": false,
+    "rule": "count",
+    "description": "Maximum displayed tool-name length. `0` keeps full names; MCP names may shorten to their final segment when truncating"
+  },
+  {
+    "key": "display.toolsMaxVisible",
+    "default": 4,
+    "accepts": "a whole number, 0 or more",
+    "freeText": false,
+    "rule": "count",
+    "description": "Maximum completed tools shown on the tools line. `0` means unlimited"
+  },
+  {
+    "key": "display.skillsMaxVisible",
+    "default": 4,
+    "accepts": "a whole number, 0 or more",
+    "freeText": false,
+    "rule": "count",
+    "description": "Maximum skill names shown on the skills line before `+N more`. `0` means unlimited"
+  },
+  {
+    "key": "display.showAgents",
+    "default": false,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Show agents activity line"
+  },
+  {
+    "key": "display.showTodos",
+    "default": false,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Show todos progress line"
+  },
+  {
+    "key": "display.showSessionName",
+    "default": false,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Show the session name: the `/rename` name, or the title Claude Code generated"
+  },
+  {
+    "key": "display.showAuth",
+    "default": false,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Show the auth method (subscription plan) of the current login as its own segment at the end of the first line, e.g. `Claude Max 20x`. Derived from the `oauthAccount` block in `~/.claude.json` (or `$CLAUDE_CONFIG_DIR/.claude.json` when the config directory is overridden); shows `API Key` instead whenever `ANTHROPIC_API_KEY` is set, even if an OAuth login is also present"
+  },
+  {
+    "key": "display.showAuthUser",
+    "default": false,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Show the logged-in account (email local part, falling back to profile display name) next to the auth method"
+  },
+  {
+    "key": "display.authUserFullEmail",
+    "default": false,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "With `showAuthUser`, show the whole email address (e.g. `you@example.com`) instead of the part before `@`. `authUserLength` still applies; set it to `0` to see the address in full"
+  },
+  {
+    "key": "display.authUserLength",
+    "default": 8,
+    "accepts": "a whole number, 0 or more",
+    "freeText": false,
+    "rule": "count",
+    "description": "Maximum characters of the account name to display before truncating with `…`. `0` shows the full name"
+  },
+  {
+    "key": "display.showClaudeCodeVersion",
+    "default": false,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Show the running Claude Code version, e.g. `CC v2.1.81`"
+  },
+  {
+    "key": "display.showEffortLevel",
+    "default": false,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Show the current reasoning effort in the model badge. Ultracode renders as `ultracode(xhigh)`, detected from the session transcript so it tracks `/effort` changes made at runtime"
+  },
+  {
+    "key": "display.effortFormat",
+    "default": "full",
+    "accepts": "\"full\" | \"symbol\" | \"text\"",
+    "freeText": false,
+    "rule": "oneOf",
+    "choices": [
+      "full",
+      "symbol",
+      "text"
+    ],
+    "description": "How the effort renders when `display.showEffortLevel` is on: symbol and level text (`◑ high`), symbol only (`◑`), or level text only (`high`). Ultracode keeps the full `◕ ultracode(xhigh)` form under `symbol` so the marker is not lost, and levels without a known symbol fall back to the level text"
+  },
+  {
+    "key": "display.showAgentEffort",
+    "default": false,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "With `display.showAgents`, show each subagent's reasoning effort next to its model, e.g. `◐ code-reviewer [haiku-4.5 ◔ medium]`, in `display.effortFormat`. Read from the subagent's own transcript, so it appears once Claude Code has recorded the agent's id (at launch for background agents, at the end otherwise) and its first reply"
+  },
+  {
+    "key": "display.showMemoryUsage",
+    "default": false,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Show an approximate system RAM usage line in expanded layout"
+  },
+  {
+    "key": "display.showPromptCache",
+    "default": false,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Show when the main conversation's prompt cache expires"
+  },
+  {
+    "key": "display.promptCacheFormat",
+    "default": "absolute",
+    "accepts": "\"absolute\" | \"relative\"",
+    "freeText": false,
+    "rule": "oneOf",
+    "choices": [
+      "absolute",
+      "relative"
+    ],
+    "description": "How the prompt cache expiry is shown: `absolute` clock time (`Cache ⏱ until 14:30`, default) or `relative` time left (`Cache ⏱ 4m`, `35s` in the last minute). `relative` only ticks between turns with `statusLine.refreshInterval` set"
+  },
+  {
+    "key": "display.showCacheHitRate",
+    "default": false,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Show the session's prompt-cache hit rate as `Cache hit X%`"
+  },
+  {
+    "key": "display.showSessionTokens",
+    "default": false,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Show the session's cumulative token totals, e.g. `Tokens 262k (in: 6k, out: 2k, cache: 254k)`"
+  },
+  {
+    "key": "display.showLastTurnTokens",
+    "default": false,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Show the tokens used since your last prompt, e.g. `Last turn 48k`. It sits with the `display.showSessionTokens` summary (the `sessionTokens` element) and works with or without it"
+  },
+  {
+    "key": "display.showOutputStyle",
+    "default": false,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Show the current output style as `style: <name>`"
+  },
+  {
+    "key": "display.showSessionStartDate",
+    "default": false,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Show the transcript session start timestamp"
+  },
+  {
+    "key": "display.showLastResponseAt",
+    "default": false,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Show how long ago the last assistant response was written"
+  },
+  {
+    "key": "display.showCompactions",
+    "default": false,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Show how many context compactions (manual `/compact` or auto) have occurred this session, counted from transcript `compact_boundary` entries, e.g. `Compactions: 2`. Hidden until the first compaction"
+  },
+  {
+    "key": "display.showAgentCount",
+    "default": false,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Show how many of this session's subagents are still running as its own first-line segment, e.g. `Agents: 2`, zero included. Counted from the transcript: an agent runs from its launch until its result (foreground) or its completion notice (background), or until a `TaskStop` of it succeeds. Unlike `display.showAgents`, it counts every running agent, not only the latest. An agent open for over 12 hours lost its completion and no longer counts"
+  },
+  {
+    "key": "display.showWorkflowCount",
+    "default": false,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Show how many of this session's workflows are still running as its own first-line segment, e.g. `Workflows: 1`, zero included. A workflow runs from its launch until its completion notice, or until a `TaskStop` of it succeeds. The agents inside a workflow are not counted by `display.showAgentCount`. One open for over 12 hours no longer counts"
+  },
+  {
+    "key": "display.mergeGroups",
+    "default": [
+      [
+        "context",
+        "usage"
+      ]
+    ],
+    "accepts": "a list of groups, each 2 or more of \"project\" | \"addedDirs\" | \"context\" | \"usage\" | \"promptCache\" | \"cacheHitRate\" | \"memory\" | \"environment\" | \"tools\" | \"skills\" | \"mcp\" | \"agents\" | \"todos\" | \"sessionTime\" | \"sessionTokens\" | \"cost\" | \"compactions\", each element in one group",
+    "freeText": false,
+    "rule": "mergeGroups",
+    "choices": [
+      "project",
+      "addedDirs",
+      "context",
+      "usage",
+      "promptCache",
+      "cacheHitRate",
+      "memory",
+      "environment",
+      "tools",
+      "skills",
+      "mcp",
+      "agents",
+      "todos",
+      "sessionTime",
+      "sessionTokens",
+      "cost",
+      "compactions"
+    ],
+    "description": "Expanded-mode groups that should share a line when adjacent. Set `[]` to disable merged lines."
+  },
+  {
+    "key": "display.rightAlign",
+    "default": [],
+    "accepts": "a list of \"project\" | \"addedDirs\" | \"context\" | \"usage\" | \"promptCache\" | \"cacheHitRate\" | \"memory\" | \"environment\" | \"tools\" | \"skills\" | \"mcp\" | \"agents\" | \"todos\" | \"sessionTime\" | \"sessionTokens\" | \"cost\" | \"compactions\"",
+    "freeText": false,
+    "rule": "names",
+    "choices": [
+      "project",
+      "addedDirs",
+      "context",
+      "usage",
+      "promptCache",
+      "cacheHitRate",
+      "memory",
+      "environment",
+      "tools",
+      "skills",
+      "mcp",
+      "agents",
+      "todos",
+      "sessionTime",
+      "sessionTokens",
+      "cost",
+      "compactions"
+    ],
+    "description": "Starts a right-aligned suffix at the first listed element in a merged row, preserving `elementOrder` and padding the gap with spaces. Requires the anchor to be in a `display.mergeGroups` group that actually renders on one line. Ignored when the terminal width is unknown, the anchor is first, or there is no room for padding. Example: `[\"context\"]` with a `[\"project\",\"context\",\"usage\"]` group keeps project/git left and pins context + usage right."
+  },
+  {
+    "key": "display.contextWarningThreshold",
+    "default": 70,
+    "accepts": "a number from 0 to 100",
+    "freeText": false,
+    "rule": "clamp",
+    "description": "Context percentage at which the context bar turns the warning colour"
+  },
+  {
+    "key": "display.contextCriticalThreshold",
+    "default": 85,
+    "accepts": "a number from 0 to 100",
+    "freeText": false,
+    "rule": "clamp",
+    "description": "Context percentage at which the context bar turns the critical colour and shows the token breakdown"
+  },
+  {
+    "key": "display.usageThreshold",
+    "default": 0,
+    "accepts": "a number from 0 to 100",
+    "freeText": false,
+    "rule": "clamp",
+    "description": "Hide the usage display until either window reaches this percentage (0 = always show)"
+  },
+  {
+    "key": "display.usageCautionThreshold",
+    "default": 0,
+    "accepts": "a number from 0 to 100",
+    "freeText": false,
+    "rule": "clamp",
+    "description": "Usage percentage at which usage bars and percentages turn the caution colour (`colors.usageCaution`), a band below the warning one. `0` (the default) means no caution band. A warning threshold at or below this leaves no caution band"
+  },
+  {
+    "key": "display.usageWarningThreshold",
+    "default": 75,
+    "accepts": "a number from 0 to 100",
+    "freeText": false,
+    "rule": "clamp",
+    "description": "Usage percentage at which usage bars and percentages turn the usage warning colour (default 75). Pace can still raise the colour. A critical threshold at or below this leaves no warning band"
+  },
+  {
+    "key": "display.usageCriticalThreshold",
+    "default": 90,
+    "accepts": "a number from 0 to 100",
+    "freeText": false,
+    "rule": "clamp",
+    "description": "Usage percentage at which usage bars and percentages turn the critical colour (default 90). Pace can still raise the colour"
+  },
+  {
+    "key": "display.sevenDayThreshold",
+    "default": 80,
+    "accepts": "a number from 0 to 100",
+    "freeText": false,
+    "rule": "clamp",
+    "description": "Show 7-day usage when >= threshold (0 = always)"
+  },
+  {
+    "key": "display.environmentThreshold",
+    "default": 0,
+    "accepts": "a number from 0 to 100",
+    "freeText": false,
+    "rule": "clamp",
+    "description": "Hide the config counts until their total reaches this number (0 = always show)"
+  },
+  {
+    "key": "display.externalUsagePath",
+    "default": "",
+    "accepts": "an absolute path (a leading ~ and ${VAR} are expanded)",
+    "freeText": true,
+    "rule": "usagePath",
+    "description": "Optional absolute path to a local usage snapshot file. A leading `~` and `${VAR}` are expanded. Relative paths are ignored. When stdin `rate_limits` are present, `balance_label` is appended and `model_scoped` windows fill in when stdin lacks them; when stdin windows are missing, valid usage windows can be used as a fallback"
+  },
+  {
+    "key": "display.externalUsageWritePath",
+    "default": "",
+    "accepts": "an absolute path (a leading ~ and ${VAR} are expanded)",
+    "freeText": true,
+    "rule": "usagePath",
+    "description": "Optional absolute `.json` path in an existing directory. A leading `~` and `${VAR}` are expanded. When stdin `rate_limits` exists, ClaudeHUD writes a private snapshot for other local tools. Relative paths, non-json files, and missing parent directories are ignored"
+  },
+  {
+    "key": "display.externalUsageFreshnessMs",
+    "default": 300000,
+    "accepts": "a whole number, 0 or more",
+    "freeText": false,
+    "rule": "floorAtLeastZero",
+    "description": "Maximum allowed age for the external usage snapshot before it is ignored"
+  },
+  {
+    "key": "display.modelFormat",
+    "default": "full",
+    "accepts": "\"full\" | \"compact\" | \"short\"",
+    "freeText": false,
+    "rule": "oneOf",
+    "choices": [
+      "full",
+      "compact",
+      "short"
+    ],
+    "description": "`compact` drops a context-window suffix such as `(1M context)`; `short` also drops a leading `Claude `"
+  },
+  {
+    "key": "display.modelOverride",
+    "default": "",
+    "accepts": "text, up to 80 characters",
+    "freeText": true,
+    "rule": "text80",
+    "description": "Show this text instead of the model name (80 characters max)"
+  },
+  {
+    "key": "display.modelSource",
+    "default": "stdin",
+    "accepts": "\"auto\" | \"stdin\" | \"transcript\"",
+    "freeText": false,
+    "rule": "oneOf",
+    "choices": [
+      "auto",
+      "stdin",
+      "transcript"
+    ],
+    "description": "Controls which source the model name comes from. `stdin` preserves the default behavior and always uses what Claude Code reports. `auto` opts into proxy redirect detection by using transcript models only for non-Claude models. `transcript` always uses the model from the API response. Transcript model values are terminal-sanitized and capped at 80 characters"
+  },
+  {
+    "key": "display.showProvider",
+    "default": false,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Opus 4.6]`. Useful when a custom proxy serves identically-named models from different providers. When off, an auto-detected provider still trails the model as before"
+  },
+  {
+    "key": "display.providerName",
+    "default": "",
+    "accepts": "text, up to 40 characters",
+    "freeText": true,
+    "rule": "text40",
+    "description": "Explicit provider label used with `display.showProvider`, e.g. for a custom proxy that can't be auto-detected. Falls back to the auto-detected provider (Bedrock/Vertex/MiniMax/Enterprise) when empty; capped at 40 chars"
+  },
+  {
+    "key": "display.customLine",
+    "default": "",
+    "accepts": "text, up to 80 characters",
+    "freeText": true,
+    "rule": "text80",
+    "description": "Custom text shown on the first line (80 characters max)"
+  },
+  {
+    "key": "display.customLinePosition",
+    "default": "last",
+    "accepts": "\"first\" | \"last\"",
+    "freeText": false,
+    "rule": "oneOf",
+    "choices": [
+      "first",
+      "last"
+    ],
+    "description": "Put the custom text at the start or the end of the first line"
+  },
+  {
+    "key": "display.timeFormat",
+    "default": "relative",
+    "accepts": "\"relative\" | \"absolute\" | \"both\" | \"elapsed\" | \"elapsedAndAbsolute\"",
+    "freeText": false,
+    "rule": "oneOf",
+    "choices": [
+      "relative",
+      "absolute",
+      "both",
+      "elapsed",
+      "elapsedAndAbsolute"
+    ],
+    "description": "How usage-window time is shown: countdown only (`resets in 2h 30m`), wall-clock reset (`resets at 14:30`), both, elapsed window percentage (`53% elapsed`), or elapsed plus wall-clock reset"
+  },
+  {
+    "key": "display.hourCycle",
+    "default": "auto",
+    "accepts": "\"auto\" | \"h11\" | \"h12\" | \"h23\" | \"h24\"",
+    "freeText": false,
+    "rule": "oneOf",
+    "choices": [
+      "auto",
+      "h11",
+      "h12",
+      "h23",
+      "h24"
+    ],
+    "description": "Hour cycle for wall-clock reset times (`absolute`/`both`/`elapsedAndAbsolute` modes). `auto` defers to the system locale; `h23` forces 24-hour time (`14:30`) regardless of locale"
+  },
+  {
+    "key": "display.showClockSeconds",
+    "default": false,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Show seconds in wall-clock reset times, e.g. `at 14:30:07`"
+  },
+  {
+    "key": "display.showAdvisor",
+    "default": false,
+    "accepts": "true | false",
+    "freeText": false,
+    "rule": "boolean",
+    "description": "Inline the model configured via Claude Code's `/advisor` on the project line, e.g. `Advisor: Opus 4.7`. Read from the `advisorModel` field that Claude Code stamps on each assistant transcript record; sanitised and capped at 64 chars before rendering"
+  },
+  {
+    "key": "display.advisorOverride",
+    "default": "",
+    "accepts": "text, up to 80 characters",
+    "freeText": true,
+    "rule": "text80",
+    "description": "Optional manual override for the displayed advisor label. When non-empty, replaces transcript-driven detection. Also sanitised and capped at 64 chars"
+  },
+  {
+    "key": "display.autoCompactWindow",
+    "default": null,
+    "accepts": "a positive whole number, or null",
+    "freeText": false,
+    "rule": "window",
+    "description": "When set to a positive number such as `200000`, compute the context percentage against this auto-compact window instead of the full model context window, matching the `/context` figure. Leave unset or `null` to preserve default full-window behavior."
+  },
+  {
+    "key": "colors.context",
+    "default": "green",
+    "accepts": "\"dim\" | \"red\" | \"green\" | \"yellow\" | \"magenta\" | \"cyan\" | \"brightBlue\" | \"brightMagenta\", a 256-color number 0-255, or \"#rrggbb\"",
+    "freeText": false,
+    "rule": "color",
+    "choices": [
+      "dim",
+      "red",
+      "green",
+      "yellow",
+      "magenta",
+      "cyan",
+      "brightBlue",
+      "brightMagenta"
+    ],
+    "description": "Base color for the context bar and context percentage"
+  },
+  {
+    "key": "colors.usage",
+    "default": "brightBlue",
+    "accepts": "\"dim\" | \"red\" | \"green\" | \"yellow\" | \"magenta\" | \"cyan\" | \"brightBlue\" | \"brightMagenta\", a 256-color number 0-255, or \"#rrggbb\"",
+    "freeText": false,
+    "rule": "color",
+    "choices": [
+      "dim",
+      "red",
+      "green",
+      "yellow",
+      "magenta",
+      "cyan",
+      "brightBlue",
+      "brightMagenta"
+    ],
+    "description": "Base color for usage bars and percentages below warning thresholds"
+  },
+  {
+    "key": "colors.warning",
+    "default": "yellow",
+    "accepts": "\"dim\" | \"red\" | \"green\" | \"yellow\" | \"magenta\" | \"cyan\" | \"brightBlue\" | \"brightMagenta\", a 256-color number 0-255, or \"#rrggbb\"",
+    "freeText": false,
+    "rule": "color",
+    "choices": [
+      "dim",
+      "red",
+      "green",
+      "yellow",
+      "magenta",
+      "cyan",
+      "brightBlue",
+      "brightMagenta"
+    ],
+    "description": "Warning color for context thresholds and usage warning text"
+  },
+  {
+    "key": "colors.usageWarning",
+    "default": "brightMagenta",
+    "accepts": "\"dim\" | \"red\" | \"green\" | \"yellow\" | \"magenta\" | \"cyan\" | \"brightBlue\" | \"brightMagenta\", a 256-color number 0-255, or \"#rrggbb\"",
+    "freeText": false,
+    "rule": "color",
+    "choices": [
+      "dim",
+      "red",
+      "green",
+      "yellow",
+      "magenta",
+      "cyan",
+      "brightBlue",
+      "brightMagenta"
+    ],
+    "description": "Warning color for usage bars and percentages near their threshold"
+  },
+  {
+    "key": "colors.usageCaution",
+    "default": "yellow",
+    "accepts": "\"dim\" | \"red\" | \"green\" | \"yellow\" | \"magenta\" | \"cyan\" | \"brightBlue\" | \"brightMagenta\", a 256-color number 0-255, or \"#rrggbb\"",
+    "freeText": false,
+    "rule": "color",
+    "choices": [
+      "dim",
+      "red",
+      "green",
+      "yellow",
+      "magenta",
+      "cyan",
+      "brightBlue",
+      "brightMagenta"
+    ],
+    "description": "Caution color for usage bars and percentages from `display.usageCautionThreshold` up to the warning threshold"
+  },
+  {
+    "key": "colors.critical",
+    "default": "red",
+    "accepts": "\"dim\" | \"red\" | \"green\" | \"yellow\" | \"magenta\" | \"cyan\" | \"brightBlue\" | \"brightMagenta\", a 256-color number 0-255, or \"#rrggbb\"",
+    "freeText": false,
+    "rule": "color",
+    "choices": [
+      "dim",
+      "red",
+      "green",
+      "yellow",
+      "magenta",
+      "cyan",
+      "brightBlue",
+      "brightMagenta"
+    ],
+    "description": "Critical color for limit-reached states and critical thresholds"
+  },
+  {
+    "key": "colors.model",
+    "default": "cyan",
+    "accepts": "\"dim\" | \"red\" | \"green\" | \"yellow\" | \"magenta\" | \"cyan\" | \"brightBlue\" | \"brightMagenta\", a 256-color number 0-255, or \"#rrggbb\"",
+    "freeText": false,
+    "rule": "color",
+    "choices": [
+      "dim",
+      "red",
+      "green",
+      "yellow",
+      "magenta",
+      "cyan",
+      "brightBlue",
+      "brightMagenta"
+    ],
+    "description": "Color for the model badge such as `[Opus]`"
+  },
+  {
+    "key": "colors.project",
+    "default": "yellow",
+    "accepts": "\"dim\" | \"red\" | \"green\" | \"yellow\" | \"magenta\" | \"cyan\" | \"brightBlue\" | \"brightMagenta\", a 256-color number 0-255, or \"#rrggbb\"",
+    "freeText": false,
+    "rule": "color",
+    "choices": [
+      "dim",
+      "red",
+      "green",
+      "yellow",
+      "magenta",
+      "cyan",
+      "brightBlue",
+      "brightMagenta"
+    ],
+    "description": "Color for the project path"
+  },
+  {
+    "key": "colors.git",
+    "default": "magenta",
+    "accepts": "\"dim\" | \"red\" | \"green\" | \"yellow\" | \"magenta\" | \"cyan\" | \"brightBlue\" | \"brightMagenta\", a 256-color number 0-255, or \"#rrggbb\"",
+    "freeText": false,
+    "rule": "color",
+    "choices": [
+      "dim",
+      "red",
+      "green",
+      "yellow",
+      "magenta",
+      "cyan",
+      "brightBlue",
+      "brightMagenta"
+    ],
+    "description": "Color for git wrapper text such as `git:(` and `)`"
+  },
+  {
+    "key": "colors.gitBranch",
+    "default": "cyan",
+    "accepts": "\"dim\" | \"red\" | \"green\" | \"yellow\" | \"magenta\" | \"cyan\" | \"brightBlue\" | \"brightMagenta\", a 256-color number 0-255, or \"#rrggbb\"",
+    "freeText": false,
+    "rule": "color",
+    "choices": [
+      "dim",
+      "red",
+      "green",
+      "yellow",
+      "magenta",
+      "cyan",
+      "brightBlue",
+      "brightMagenta"
+    ],
+    "description": "Color for the git branch and branch status text"
+  },
+  {
+    "key": "colors.label",
+    "default": "dim",
+    "accepts": "\"dim\" | \"red\" | \"green\" | \"yellow\" | \"magenta\" | \"cyan\" | \"brightBlue\" | \"brightMagenta\", a 256-color number 0-255, or \"#rrggbb\"",
+    "freeText": false,
+    "rule": "color",
+    "choices": [
+      "dim",
+      "red",
+      "green",
+      "yellow",
+      "magenta",
+      "cyan",
+      "brightBlue",
+      "brightMagenta"
+    ],
+    "description": "Color for labels and secondary metadata such as `Context`, `Usage`, counts, and progress text"
+  },
+  {
+    "key": "colors.custom",
+    "default": 208,
+    "accepts": "\"dim\" | \"red\" | \"green\" | \"yellow\" | \"magenta\" | \"cyan\" | \"brightBlue\" | \"brightMagenta\", a 256-color number 0-255, or \"#rrggbb\"",
+    "freeText": false,
+    "rule": "color",
+    "choices": [
+      "dim",
+      "red",
+      "green",
+      "yellow",
+      "magenta",
+      "cyan",
+      "brightBlue",
+      "brightMagenta"
+    ],
+    "description": "Color for the optional custom line"
+  },
+  {
+    "key": "colors.barFilled",
+    "default": "█",
+    "accepts": "one visible character",
+    "freeText": false,
+    "rule": "barChar",
+    "description": "Character used for the filled portion of progress bars"
+  },
+  {
+    "key": "colors.barEmpty",
+    "default": "░",
+    "accepts": "one visible character",
+    "freeText": false,
+    "rule": "barChar",
+    "description": "Character used for the empty portion of progress bars"
+  }
+]

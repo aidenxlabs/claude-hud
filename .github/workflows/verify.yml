@@ -1,0 +1,55 @@
+# Every job is required by the owner gate. Keep PR code away from write tokens.
+name: verify
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends tmux fonts-dejavu-core fonts-noto-core iproute2
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          rustup target add wasm32-unknown-unknown
+          cargo fetch --locked
+          mkdir "$RUNNER_TEMP/cc"
+          curl --fail --silent --show-error --retry 3 --output "$RUNNER_TEMP/cc/claude.tgz" \
+            https://registry.npmjs.org/@anthropic-ai/claude-code-linux-x64/-/claude-code-linux-x64-2.1.310.tgz
+      - name: Verify imports, fixtures and native Claude Code over loopback
+        run: |
+          unshare --map-current-user --keep-caps --net sh -ec '
+            ip link set lo up
+            cargo run --frozen -p tools -- verify
+            cargo build --frozen --release -p host --target x86_64-unknown-linux-gnu
+            target/debug/tools package --target x86_64-unknown-linux-gnu
+            target/debug/tools verify prepare "$RUNNER_TEMP/cc"
+            verdict=0
+            timeout 6m target/debug/tools verify e2e "$RUNNER_TEMP/cc" target/distribution/x86_64-unknown-linux-gnu "$RUNNER_TEMP/verify" || verdict=$?
+            if test -f "$RUNNER_TEMP/verify/screen.html"; then
+              target/debug/tools verify screenshot "$RUNNER_TEMP/verify"
+            fi
+            exit "$verdict"
+          '
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          path: ${{ runner.temp }}/verify/
+          if-no-files-found: error
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: rustup target add wasm32-unknown-unknown
+      - run: cargo fetch --locked
+      - run: cargo test --frozen -p host

@@ -1,0 +1,63 @@
+name: Build owner-review release artifacts
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { runner: macos-15, target: aarch64-apple-darwin }
+          - { runner: macos-15-intel, target: x86_64-apple-darwin }
+          - { runner: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu }
+          - { runner: ubuntu-24.04, target: x86_64-unknown-linux-gnu }
+          - { runner: windows-2025, target: x86_64-pc-windows-msvc }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - run: rustup target add wasm32-unknown-unknown
+      - run: cargo fetch --locked
+      - run: cargo test --frozen -p host --test install --test security
+      - run: cargo build --frozen --release -p host --target ${{ matrix.target }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-${{ matrix.target }}
+          path: |
+            target/${{ matrix.target }}/release/claude-hud
+            target/${{ matrix.target }}/release/claude-hud.exe
+          if-no-files-found: error
+  assemble:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: native-*
+          path: inputs
+      - run: |
+          for artifact in inputs/native-*; do
+            target="${artifact#inputs/native-}"
+            mkdir -p "target/$target/release"
+            mv "$artifact"/claude-hud* "target/$target/release/"
+          done
+          cargo fetch --locked
+          cargo run --frozen -p tools -- package
+          cargo run --frozen -p tools -- verify release target/distribution
+          mkdir archives
+          for dir in target/distribution/*; do
+            tar -C "$dir" -czf "archives/$(basename "$dir").tar.gz" .
+          done
+          cd archives
+          sha256sum *.tar.gz > SHA256SUMS
+      # Owner applies patch.tar.gz at repository root and reviews binary changes in a PR.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: owner-review-${{ github.sha }}
+          path: archives/
