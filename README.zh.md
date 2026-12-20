@@ -2,8 +2,8 @@
 
 一个 Claude Code 插件，常驻在输入框下方，实时显示上下文用量、使用率限制、正在运行的工具、子代理以及待办进度。
 
-[![License](https://img.shields.io/github/license/jarrodwatts/claude-hud?v=2)](LICENSE)
-[![Stars](https://img.shields.io/github/stars/jarrodwatts/claude-hud)](https://github.com/jarrodwatts/claude-hud/stargazers)
+[![License](https://img.shields.io/github/license/aidenxlabs/claude-hud?v=2)](LICENSE)
+[![Stars](https://img.shields.io/github/stars/aidenxlabs/claude-hud)](https://github.com/aidenxlabs/claude-hud/stargazers)
 
 ![Claude HUD 运行效果](claude-hud-preview-5-2.png)
 
@@ -11,30 +11,86 @@
 
 ## 安装
 
-使用已包含原生程序的市场版本。在 Claude Code 中运行以下命令。本地试用时，将第一行的仓库名换成解压后插件目录的绝对路径。
+[aidenxlabs/claude-hud](https://github.com/aidenxlabs/claude-hud) 当前提供源码。**请先构建本机插件，再把生成的目录添加为本地插件市场。** 直接把 GitHub 仓库添加为市场会缺少状态栏所需的可执行文件。
 
-```
-/plugin marketplace add jarrodwatts/claude-hud
-/plugin install claude-hud
-/reload-plugins
-/hud
-```
-
-**从旧版升级时，请重新运行一次 `/hud`。** 它会检查环境，在确认后将状态栏迁移到固定的本机程序，保留原配置、费用记录与撤销文件。安装结果中的 `backupPath` 指向已存在设置的备份。如需回退，从备份恢复 `statusLine` 字段，保留其他新设置。
+用 `claude --version` 确认 Claude Code 版本为 **2.1.260 或更高**。从源码构建需要 Git 和[通过 rustup 安装的稳定版 Rust](https://rustup.rs/)。已有原生安装包可直接跳到[安装本地插件](#安装本地插件)。安装完成后，HUD 运行时无需 Node.js、Rust 工具链或独立的 WebAssembly 运行时。
 
 <details>
-<summary><strong>更喜欢用终端？</strong></summary>
+<summary>已经添加过名为 claude-hud 的插件市场？</summary>
 
-```bash
-claude plugin marketplace add jarrodwatts/claude-hud
-claude plugin install claude-hud@claude-hud
+运行 `claude plugin marketplace list` 查看来源。如果已指向本机构建目录，请直接看[更新](#更新)。如果要从其他用户级安装切换过来，先保存当前的 `statusLine` 设置。仅在确定要移除原插件和同名市场时执行以下命令。尚未安装插件时跳过第一条。
+
+```sh
+claude plugin uninstall claude-hud@claude-hud --keep-data
+claude plugin marketplace remove claude-hud --scope user
 ```
-
-然后在会话中运行 `/reload-plugins` 和 `/hud`。
 
 </details>
 
-**更新：** 默认情况下，Claude Code 不会自动更新第三方插件。要开启自动更新，运行 `/plugin`，打开 **Marketplaces**，选择 **claude-hud**，然后选择 **Enable auto-update**。也可以手动运行 `claude plugin marketplace update claude-hud` 和 `claude plugin update claude-hud@claude-hud`，然后运行 `/reload-plugins`。同一市场的后续升级无需重新设置。独立安装或切换来源时需要重新运行 `install`。
+### 从源码构建
+
+**macOS 和 Linux** 支持 arm64 与 x86_64。使用 WSL 时，请在 Linux 发行版内执行。确保终端里的 `rustc` 和 `cargo` 来自 rustup。任一步骤报错时，请先解决错误再继续。
+
+```bash
+git clone https://github.com/aidenxlabs/claude-hud.git
+cd claude-hud
+target=$(rustc -vV | awk '/^host:/ {print $2}')
+rustup target add wasm32-unknown-unknown
+cargo fetch --locked
+cargo build --frozen --release -p host --target "$target"
+cargo run --frozen -p tools -- package --target "$target"
+cd "target/distribution/$target"
+```
+
+<details>
+<summary>Windows x86_64 · PowerShell</summary>
+
+先安装 MSVC 版 Rust 工具链和 Visual Studio Build Tools，勾选“使用 C++ 的桌面开发”。在 PowerShell 中执行以下命令。
+
+```powershell
+git clone https://github.com/aidenxlabs/claude-hud.git
+cd claude-hud
+$target = "x86_64-pc-windows-msvc"
+rustup target add wasm32-unknown-unknown
+cargo fetch --locked
+cargo build --frozen --release -p host --target "$target"
+cargo run --frozen -p tools -- package --target "$target"
+cd "target/distribution/$target"
+```
+
+</details>
+
+### 安装本地插件
+
+构建命令的最后一步会进入插件目录。如果你已有对应平台的安装包，可以直接解压到固定位置，进入同时包含 `.claude-plugin/`、`skills/` 和 `bin/` 的目录。
+
+在该目录执行以下命令。`"$PWD"` 会传入当前目录的绝对路径。
+
+```sh
+claude plugin marketplace add "$PWD"
+claude plugin install claude-hud@claude-hud
+claude plugin list
+```
+
+### 启用状态栏
+
+确认 `claude plugin list` 显示 `claude-hud@claude-hud` 已启用。打开 Claude Code，如果已有会话，先执行 `/reload-plugins`。然后运行[插件技能](https://code.claude.com/docs/en/skills)，根据提示确认安装。
+
+```text
+/claude-hud:hud
+```
+
+如果命令列表中有 `/hud`，也可以使用这个简写。发送一条消息，输入框下方应出现模型名称和上下文用量。如果没有显示，执行 `/claude-hud:hud 检查状态栏`。如提示缺少可执行文件，请检查市场路径是否误指向源码根目录或其他平台的安装包。
+
+### 更新
+
+请保留注册为本地市场的目录。执行 `cargo clean` 也会删除 `target/distribution/` 下的插件。
+
+从源码安装时，回到仓库根目录运行 `git pull --ff-only`，把原来的 `target/distribution/<target>` 目录移到别处备份，再从设置 `target` 变量开始重新执行构建命令，直到 `package` 完成。打包工具会拒绝覆盖已有目录。使用安装包时，将新版解压到原路径。新开会话或执行 `/reload-plugins`，再通过 `/claude-hud:hud 重新安装状态栏` 更新本机启动器。确认新版正常后再清理旧包。
+
+**从旧版启动器迁移时**，通过插件技能执行一次安装即可沿用原配置和费用记录。如果已有其他状态栏，确认原命令后再决定是否替换。
+
+**回退与卸载时**，如果原来已有设置文件，安装结果中的 `backupPath` 会给出备份路径。只恢复 `~/.claude/settings.json` 中原来的 `statusLine` 字段。如果该字段是 HUD 新增的，删除该字段即可。设置了 `CLAUDE_CONFIG_DIR` 时，请使用该目录下的 `settings.json`。仅卸载插件会保留已安装的状态栏。如需同时移除插件和市场，再执行上方的两条移除命令。
 
 ## 显示效果
 
@@ -58,7 +114,7 @@ Context █████░░░░░ 45% │ Usage ██░░░░░░░
 
 ## 修改、修复与反馈
 
-直接告诉 Claude，或输入 `/hud` 并说明你想要什么：“显示工具活动”、“使用紧凑布局”、“HUD 是空白的”、“上下文条看起来不对”。Claude 会查找相关选项，给你看预览，并在你同意后保存修改。`/hud` 还可以撤销上一次修改，重放最近一次真实渲染来解释你看到的内容；如果确实是 bug，它会生成一份脱敏报告，你完整读过之后才会提交。
+直接告诉 Claude，或输入 `/claude-hud:hud` 并说明你想要什么：“显示工具活动”、“使用紧凑布局”、“HUD 是空白的”、“上下文条看起来不对”。Claude 会查找相关选项，给你看预览，并在你同意后保存修改。该技能还可以撤销上一次修改，重放最近一次真实渲染来解释你看到的内容；如果确实是 bug，它会生成一份脱敏报告，你完整读过之后才会提交。
 
 设置保存在 `~/.claude/plugins/claude-hud/config.json`（如设置了 `$CLAUDE_CONFIG_DIR` 则在其下）。要在某个会话中关闭 HUD，用 `CLAUDE_HUD_DISABLE=1` 启动 Claude Code。
 
@@ -68,24 +124,7 @@ Rust 宿主在内嵌的 WebAssembly 环境中运行显示逻辑。它读取 Clau
 
 `--extra-cmd` 会在每次刷新时运行一条 shell 命令，并把输出显示在第一行。除非 HUD 的环境中设置了 `CLAUDE_HUD_ALLOW_EXTRA_CMD=1`，否则它会被忽略。请把它视为任意代码执行，切勿使用来源不可信的命令。
 
-## 运行环境要求
-
-- Claude Code v2.1.260 或更高版本
-- macOS 或 Linux（arm64、x86_64），Windows x86_64。WSL 使用 Linux 包。
-- 安装发行包后无需另外安装运行时或编译器。
-
-## 从源码构建
-
-源码检出需要 Rust stable。下例构建 macOS arm64 包，其他平台请替换为对应 Rust 目标。生成的本地市场位于 `target/distribution/<target>`。
-
-```bash
-rustup target add wasm32-unknown-unknown
-cargo fetch --locked
-cargo build --frozen --release -p host --target aarch64-apple-darwin
-cargo run --frozen -p tools -- package --target aarch64-apple-darwin
-```
-
-参见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+构建验证和发布流程见[贡献指南](CONTRIBUTING.md)。
 
 ## 许可证
 
@@ -93,4 +132,4 @@ MIT，参见 [LICENSE](LICENSE)。
 
 ## Star 历史
 
-[![Star History Chart](https://api.star-history.com/svg?repos=jarrodwatts/claude-hud&type=Date)](https://star-history.com/#jarrodwatts/claude-hud&Date)
+[![Star History Chart](https://api.star-history.com/svg?repos=aidenxlabs/claude-hud&type=Date)](https://star-history.com/#aidenxlabs/claude-hud&Date)
