@@ -197,11 +197,15 @@ fn flags(args: &[String]) -> Flags {
     let mut it = args.iter().peekable();
     while let Some(a) = it.next() {
         if a.starts_with("--") {
-            let value = it
-                .next_if(|v| !v.starts_with("--"))
-                .cloned()
-                .unwrap_or_default();
-            flags.entry(a.clone()).or_default().push(value);
+            let values = flags.entry(a.clone()).or_default();
+            values.push(
+                it.next_if(|v| !v.starts_with("--"))
+                    .cloned()
+                    .unwrap_or_default(),
+            );
+            while let Some(v) = it.next_if(|v| !v.starts_with("--")) {
+                values.push(v.clone());
+            }
         }
     }
     flags

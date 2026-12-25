@@ -8,6 +8,9 @@ All notable changes to Claude HUD will be documented in this file.
 - The status line, installer, maintainer and verification tools now use Rust. Packaged builds include a native launcher and embedded WebAssembly logic. Run `/hud` once to migrate an existing installation.
 - Updates are scoped to the original marketplace. Invalid packages fall back to a verified prior version or the installed copy.
 
+### Fixed
+- `hud preview --set a=1 b=2` now applies every pair, like `hud set`. It used only the first and ignored the rest without an error, so a preview could differ from the saved result. `hud report --note` also keeps every word of an unquoted note.
+
 ## [0.23.0] - 2026-12-17
 
 ### Added

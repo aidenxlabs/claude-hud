@@ -49,6 +49,30 @@ fn preview_replays_without_editing() {
     assert!(command(&["preview"]).lines.join("\n").contains("45%"));
 }
 #[test]
+fn preview_applies_every_pair_after_one_set() {
+    let out = command(&[
+        "preview",
+        "--set",
+        "language=zh",
+        "display.contextValue=remaining",
+        "--last",
+    ]);
+    let s = out.lines.join("\n");
+    assert!(s.contains("上下文"), "{s}");
+    assert!(s.contains(" 9%") && !s.contains("91%"), "{s}");
+}
+#[test]
+fn preview_rejects_a_bad_later_pair() {
+    let out = command(&["preview", "--set", "language=zh", "display.nope=1"]);
+    assert!(out.failed, "{:?}", out.lines);
+}
+#[test]
+fn report_keeps_an_unquoted_note() {
+    let out = command(&["report", "--note", "bar", "looks", "wrong"]);
+    let v: Value = serde_json::from_str(&out.lines.join("\n")).unwrap();
+    assert_eq!(v["case"]["note"], "bar looks wrong");
+}
+#[test]
 fn first_twenty_distinct_names() {
     let names = (0..8000).map(|n| format!("{n}")).collect::<Vec<_>>();
     let v = logic::config::normalize(&json!({"gitStatus":{"protectedBranches":names}}));
