@@ -11,14 +11,14 @@
 
 ## 安装
 
-[aidenxlabs/claude-hud](https://github.com/aidenxlabs/claude-hud) 当前提供源码。**请先构建本机插件，再把生成的目录添加为本地插件市场。** 直接把 GitHub 仓库添加为市场会缺少状态栏所需的可执行文件。
+[aidenxlabs/claude-hud](https://github.com/aidenxlabs/claude-hud) 仓库只包含源码。**请先下载安装包或构建本机插件，再把所在目录添加为本地插件市场。** 直接把 GitHub 仓库添加为市场会缺少状态栏所需的可执行文件。
 
-用 `claude --version` 确认 Claude Code 版本为 **2.1.260 或更高**。从源码构建需要 Git 和[通过 rustup 安装的稳定版 Rust](https://rustup.rs/)。已有原生安装包可直接跳到[安装本地插件](#安装本地插件)。安装完成后，HUD 运行时无需 Node.js、Rust 工具链或独立的 WebAssembly 运行时。
+用 `claude --version` 确认 Claude Code 版本为 **2.1.260 或更高**。从源码构建需要 Git 和[通过 rustup 安装的稳定版 Rust](https://rustup.rs/)。使用下载的安装包则两者都不需要。安装完成后，HUD 运行时无需 Node.js、Rust 工具链或独立的 WebAssembly 运行时。
 
 <details>
 <summary>已经添加过名为 claude-hud 的插件市场？</summary>
 
-运行 `claude plugin marketplace list` 查看来源。如果已指向本机构建目录，请直接看[更新](#更新)。如果要从其他用户级安装切换过来，先保存当前的 `statusLine` 设置。仅在确定要移除原插件和同名市场时执行以下命令。尚未安装插件时跳过第一条。
+运行 `claude plugin marketplace list` 查看来源。如果已指向本机的安装包或构建目录，请直接看[更新](#更新)。如果要从其他用户级安装切换过来，先保存当前的 `statusLine` 设置。仅在确定要移除原插件和同名市场时执行以下命令。尚未安装插件时跳过第一条。
 
 ```sh
 claude plugin uninstall claude-hud@claude-hud --keep-data
@@ -26,6 +26,56 @@ claude plugin marketplace remove claude-hud --scope user
 ```
 
 </details>
+
+### 下载安装包
+
+[Releases 页面](https://github.com/aidenxlabs/claude-hud/releases/latest)为每个平台提供一个压缩包。把 `target` 设为你的平台：
+
+| 平台 | `target` |
+| --- | --- |
+| macOS，Apple 芯片 | `aarch64-apple-darwin` |
+| macOS，Intel | `x86_64-apple-darwin` |
+| Linux，arm64 | `aarch64-unknown-linux-gnu` |
+| Linux，x86_64 | `x86_64-unknown-linux-gnu` |
+| Windows，x86_64 | `x86_64-pc-windows-msvc` |
+
+Linux 安装包对 glibc 版本有要求：x86_64 需要 2.34 或更高（如 Ubuntu 22.04、Debian 12），arm64 需要 2.39 或更高（如 Ubuntu 24.04、Debian 13）。更旧的系统请[从源码构建](#从源码构建)。
+
+在 macOS 和 Linux 上，执行以下命令下载、校验并解压到固定位置。Linux 请把 `shasum -a 256 -c -` 换成 `sha256sum -c -`。
+
+```bash
+target=aarch64-apple-darwin
+url=https://github.com/aidenxlabs/claude-hud/releases/latest/download
+mkdir -p "$HOME/.claude-hud/$target"
+cd "$HOME/.claude-hud/$target"
+curl -fLO "$url/$target.tar.gz"
+curl -fLO "$url/SHA256SUMS"
+grep "$target" SHA256SUMS | shasum -a 256 -c -
+tar -xzf "$target.tar.gz"
+```
+
+macOS 安装包没有 Apple 开发者签名。用浏览器下载的文件可能会被系统拦截，请按上面的方式用 `curl` 下载。
+
+<details>
+<summary>Windows x86_64 · PowerShell</summary>
+
+```powershell
+$target = "x86_64-pc-windows-msvc"
+$url = "https://github.com/aidenxlabs/claude-hud/releases/latest/download"
+New-Item -ItemType Directory -Force "$HOME/.claude-hud/$target" | Out-Null
+cd "$HOME/.claude-hud/$target"
+Invoke-WebRequest "$url/$target.tar.gz" -OutFile "$target.tar.gz"
+Invoke-WebRequest "$url/SHA256SUMS" -OutFile SHA256SUMS
+(Get-FileHash "$target.tar.gz").Hash
+Select-String $target SHA256SUMS
+tar -xzf "$target.tar.gz"
+```
+
+两个哈希值必须一致，不区分大小写。
+
+</details>
+
+然后继续[安装本地插件](#安装本地插件)。
 
 ### 从源码构建
 
@@ -62,7 +112,7 @@ cd "target/distribution/$target"
 
 ### 安装本地插件
 
-构建命令的最后一步会进入插件目录。如果你已有对应平台的安装包，可以直接解压到固定位置，进入同时包含 `.claude-plugin/`、`skills/` 和 `bin/` 的目录。
+完成上面任一种方式后，当前目录就是插件目录，其中包含 `.claude-plugin/`、`skills/` 和 `bin/`。
 
 在该目录执行以下命令。`"$PWD"` 会传入当前目录的绝对路径。
 
@@ -94,15 +144,19 @@ claude plugin list
 
 ## 显示效果
 
-默认显示两行：
+默认每个类别单独占一行：
 
 ```
 [Opus] │ my-project git:(main*)
-Context █████░░░░░ 45% │ Usage ██░░░░░░░░ 25% (resets in 1h 30m)
+Context █████░░░░░ 45%
+Usage ██░░░░░░░░ 25% (resets in 1h 30m)
 ```
 
 - **第 1 行**：模型、检测到时的提供商标签（`Bedrock`、`Vertex`、`MiniMax`）、项目路径和 git 分支。
-- **第 2 行**：上下文用量（随占用依次变为绿、黄、红）以及订阅用户的使用率限制。
+- **第 2 行**：上下文用量（随占用依次变为绿、黄、红）。
+- **第 3 行**：订阅用户的使用率限制。
+
+如需把上下文和使用率放回同一行，把 `display.mergeGroups` 设为 `[["context","usage"]]`。
 
 可选行包括工具、子代理和待办，此外还有大约一百个选项：
 

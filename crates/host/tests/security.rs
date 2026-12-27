@@ -128,7 +128,19 @@ fn snapshot_guards_prevent_ancestor_rename_until_drop() {
     fs::create_dir_all(&nested).unwrap();
     let guards = storage::snapshot_guards(&nested.join("usage.json")).unwrap();
     fs::rename(&original, &moved).expect_err("a guarded ancestor must stay in place");
+    fs::rename(&nested, &moved).expect_err("the guarded parent must stay in place");
     drop(guards);
     fs::rename(&original, &moved).unwrap();
     assert!(moved.join("nested").is_dir());
+}
+
+#[cfg(windows)]
+#[test]
+fn snapshot_is_written_and_replaced_while_guarded() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("usage.json");
+    for n in [1, 2] {
+        storage::save_snapshot(&path, &json!({"n": n})).unwrap();
+        assert_eq!(storage::object(&path)["n"], n);
+    }
 }

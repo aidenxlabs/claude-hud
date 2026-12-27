@@ -4,6 +4,13 @@ All notable changes to Claude HUD will be documented in this file.
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-27
+
+The first packaged release of the Rust version. 0.24.0 was only available as source, and its changes are included here.
+
+### Added
+- The [Releases page](https://github.com/aidenxlabs/claude-hud/releases) has prebuilt packages for macOS and Linux (arm64 and x86_64) and Windows (x86_64), so installing no longer needs a Rust toolchain.
+
 ### Changed
 - The expanded layout now gives each category its own line by default: context, usage and memory each on one, then prompt cache with cache hit rate, cost with session tokens and compactions, environment with session time, and one line per activity. Cost moves off the first line. An `elementOrder` or `display.mergeGroups` already in `config.json` is kept. For the previous grouping, set `display.mergeGroups` to `[["context","usage"]]` and leave `cost` out of `elementOrder`.
 - The status line, installer, maintainer and verification tools now use Rust. Packaged builds include a native launcher and embedded WebAssembly logic. Run `/hud` once to migrate an existing installation.
@@ -11,6 +18,7 @@ All notable changes to Claude HUD will be documented in this file.
 
 ### Fixed
 - `hud preview --set a=1 b=2` now applies every pair, like `hud set`. It used only the first and ignored the rest without an error, so a preview could differ from the saved result. `hud report --note` also keeps every word of an unquoted note.
+- On Windows, `display.externalUsageWritePath` now writes its file. In the 0.24.0 source every write failed without an error.
 
 ## [0.23.0] - 2026-12-17
 

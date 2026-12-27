@@ -370,10 +370,14 @@ pub fn screen(text: &str, out: &Path, p95: u128) -> Result<()> {
         .rposition(|line| STYLE.replace_all(line, "").contains("────────────────────"))
         .map_or(0, |i| i + 1);
     let block = &lines[start..];
-    let end = block
-        .iter()
-        .rposition(|line| STYLE.replace_all(line, "").contains("Context"))
-        .context("missing HUD context row")?;
+    let last = |label: &str| {
+        block
+            .iter()
+            .rposition(|line| STYLE.replace_all(line, "").contains(label))
+    };
+    let context = last("Context").context("missing HUD context row")?;
+    // Usage has its own row after context unless the two are merged.
+    let end = last("Usage ").map_or(context, |usage| usage.max(context));
     let mut rows = Vec::new();
     for line in &block[..=end] {
         let plain = checked_row(line, true)?;
@@ -605,7 +609,12 @@ pub fn integration(base: &Path, package: &Path, out: &Path) -> Result<()> {
     }
     let p95 = latency(&mut times);
     screen(&terminal, out, p95)?;
-    state.lock().unwrap().bin = Some(installed);
+    // Claude Code runs a local marketplace's skill from its own directory, not the plugin cache.
+    state.lock().unwrap().bin = Some(
+        package
+            .canonicalize()?
+            .join("bin/x86_64-unknown-linux-gnu/claude-hud"),
+    );
     checked(command("claude").env("TERM", "dumb").args([
         "-p",
         "/hud is my status line set up?",

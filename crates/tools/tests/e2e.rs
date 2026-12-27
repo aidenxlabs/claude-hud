@@ -100,11 +100,16 @@ fn screen_is_scoped_to_hud_and_preserves_only_safe_styling_in_html() {
     let html = std::fs::read_to_string(tmp.path().join("screen.html")).unwrap();
     assert!(html.contains("<span class=") && html.contains("[Opus]"));
     assert!(!html.contains("<script>") && !html.contains('\x1b'));
+    assert!(check(&format!(
+        "{rule}\n{model}\nContext 5%\nUsage 25%\nauto mode on"
+    )));
     for invalid in [
         format!("{model}\n{context}\n{rule}\nno hud"),
         format!("{rule}\nwrong row\n{model}\n{context}"),
         format!("{rule}\n{model} {context}"),
-        format!("{rule}\n{model}\nContext 5%\nUsage 25%"),
+        format!("{rule}\n{model}\nContext 5%"),
+        format!("{rule}\n{model}\nUsage 25%"),
+        format!("{rule}\n{model}\nContext 5%\nUsage 25%\u{202e}"),
         format!("{rule}\n[missing bracket proj git:(main)\n{context}"),
         format!("{rule}\n\x1b]8;;file:///tmp\x1b\\{model}\n{context}"),
         format!("{rule}\n\x1b]8;;file:///tmp\x1b\\{model}\n\x1b]8;;\x1b\\{context}"),
