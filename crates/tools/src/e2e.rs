@@ -609,7 +609,12 @@ pub fn integration(base: &Path, package: &Path, out: &Path) -> Result<()> {
     }
     let p95 = latency(&mut times);
     screen(&terminal, out, p95)?;
-    state.lock().unwrap().bin = Some(installed);
+    // Claude Code runs a local marketplace's skill from its own directory, not the plugin cache.
+    state.lock().unwrap().bin = Some(
+        package
+            .canonicalize()?
+            .join("bin/x86_64-unknown-linux-gnu/claude-hud"),
+    );
     checked(command("claude").env("TERM", "dumb").args([
         "-p",
         "/hud is my status line set up?",
