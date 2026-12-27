@@ -11,14 +11,14 @@ A Claude Code plugin that shows what's happening: context usage, rate limits, ac
 
 ## Install
 
-The [aidenxlabs/claude-hud](https://github.com/aidenxlabs/claude-hud) checkout contains source code. **Build the native plugin first, then register the generated directory.** Adding the GitHub repository directly leaves the HUD without its executable.
+The [aidenxlabs/claude-hud](https://github.com/aidenxlabs/claude-hud) checkout contains source code. **Download a package or build the native plugin first, then register its directory.** Adding the GitHub repository directly leaves the HUD without its executable.
 
-Run `claude --version` to check for Claude Code **2.1.260+**. Building from source requires Git and [stable Rust with rustup](https://rustup.rs/). If you already have a native package, skip to [Install the local plugin](#install-the-local-plugin). The installed HUD needs no Node.js, Rust toolchain or separate WebAssembly runtime.
+Run `claude --version` to check for Claude Code **2.1.260+**. Building from source requires Git and [stable Rust with rustup](https://rustup.rs/). A downloaded package needs neither. The installed HUD needs no Node.js, Rust toolchain or separate WebAssembly runtime.
 
 <details>
 <summary>Already have a claude-hud marketplace?</summary>
 
-Run `claude plugin marketplace list` and check its source. If it already points to your build directory, follow [Updates](#updates). To switch from a different user-scoped installation, first save your current `statusLine` setting. Run the following only if you intend to remove that plugin and its marketplace. Skip the first command if the plugin is absent.
+Run `claude plugin marketplace list` and check its source. If it already points to your package or build directory, follow [Updates](#updates). To switch from a different user-scoped installation, first save your current `statusLine` setting. Run the following only if you intend to remove that plugin and its marketplace. Skip the first command if the plugin is absent.
 
 ```sh
 claude plugin uninstall claude-hud@claude-hud --keep-data
@@ -26,6 +26,54 @@ claude plugin marketplace remove claude-hud --scope user
 ```
 
 </details>
+
+### Download a package
+
+The [Releases page](https://github.com/aidenxlabs/claude-hud/releases/latest) has one archive per platform. Set `target` to yours:
+
+| Platform | `target` |
+| --- | --- |
+| macOS, Apple silicon | `aarch64-apple-darwin` |
+| macOS, Intel | `x86_64-apple-darwin` |
+| Linux, arm64 | `aarch64-unknown-linux-gnu` |
+| Linux, x86_64 | `x86_64-unknown-linux-gnu` |
+| Windows, x86_64 | `x86_64-pc-windows-msvc` |
+
+On macOS and Linux, download, check and extract it to a permanent location. On Linux, use `sha256sum -c -` in place of `shasum -a 256 -c -`.
+
+```bash
+target=aarch64-apple-darwin
+url=https://github.com/aidenxlabs/claude-hud/releases/latest/download
+mkdir -p "$HOME/.claude-hud/$target"
+cd "$HOME/.claude-hud/$target"
+curl -fLO "$url/$target.tar.gz"
+curl -fLO "$url/SHA256SUMS"
+grep "$target" SHA256SUMS | shasum -a 256 -c -
+tar -xzf "$target.tar.gz"
+```
+
+The macOS packages are not signed with an Apple Developer ID. macOS may block a copy downloaded with a browser, so use `curl` as above.
+
+<details>
+<summary>Windows x86_64 · PowerShell</summary>
+
+```powershell
+$target = "x86_64-pc-windows-msvc"
+$url = "https://github.com/aidenxlabs/claude-hud/releases/latest/download"
+New-Item -ItemType Directory -Force "$HOME/.claude-hud/$target" | Out-Null
+cd "$HOME/.claude-hud/$target"
+Invoke-WebRequest "$url/$target.tar.gz" -OutFile "$target.tar.gz"
+Invoke-WebRequest "$url/SHA256SUMS" -OutFile SHA256SUMS
+(Get-FileHash "$target.tar.gz").Hash
+Select-String $target SHA256SUMS
+tar -xzf "$target.tar.gz"
+```
+
+The two hashes must match, ignoring case.
+
+</details>
+
+Then go to [Install the local plugin](#install-the-local-plugin).
 
 ### Build from source
 
@@ -62,7 +110,7 @@ cd "target/distribution/$target"
 
 ### Install the local plugin
 
-The final `cd` takes you to the plugin directory. If you already have a package for your platform, skip the build, extract it to a permanent location and open the directory containing `.claude-plugin/`, `skills/` and `bin/`.
+Both routes leave you in the plugin directory, which contains `.claude-plugin/`, `skills/` and `bin/`.
 
 Run the following from that directory. `"$PWD"` passes its absolute path.
 
