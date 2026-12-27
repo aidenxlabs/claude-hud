@@ -5,6 +5,7 @@ All notable changes to Claude HUD will be documented in this file.
 ## [Unreleased]
 
 ### Changed
+- The expanded layout now gives each category its own line by default: context, usage and memory each on one, then prompt cache with cache hit rate, cost with session tokens and compactions, environment with session time, and one line per activity. Cost moves off the first line. An `elementOrder` or `display.mergeGroups` already in `config.json` is kept. For the previous grouping, set `display.mergeGroups` to `[["context","usage"]]` and leave `cost` out of `elementOrder`.
 - The status line, installer, maintainer and verification tools now use Rust. Packaged builds include a native launcher and embedded WebAssembly logic. Run `/hud` once to migrate an existing installation.
 - Updates are scoped to the original marketplace. Invalid packages fall back to a verified prior version or the installed copy.
 

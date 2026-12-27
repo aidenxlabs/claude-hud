@@ -1,6 +1,6 @@
 # Claude HUD
 
-Keep the default two-line status line local and fast. New displays are opt-in. See [architecture](ARCHITECTURE.md) for the trust boundary, [contributing](CONTRIBUTING.md) for build and review commands, and [the maintainer playbook](maintainer/PLAYBOOK.md) for allowed operations.
+Keep the default status line local and fast, with one line per category. New displays are opt-in. See [architecture](ARCHITECTURE.md) for the trust boundary, [contributing](CONTRIBUTING.md) for build and review commands, and [the maintainer playbook](maintainer/PLAYBOOK.md) for allowed operations.
 
 - Implement display and parsing in `crates/logic`. The guest has no direct system or network access. The host handles approved operations through `crates/protocol`.
 - Add the failing regression before changing behavior. Keep existing corpus fixtures and golden output intact. Use temporary configuration roots and fake services.

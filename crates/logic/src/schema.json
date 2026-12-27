@@ -72,16 +72,19 @@
       "addedDirs",
       "context",
       "usage",
+      "memory",
       "promptCache",
       "cacheHitRate",
-      "memory",
+      "cost",
+      "sessionTokens",
+      "compactions",
       "environment",
+      "sessionTime",
       "tools",
       "skills",
       "mcp",
       "agents",
-      "todos",
-      "sessionTime"
+      "todos"
     ],
     "accepts": "a list of \"project\" | \"addedDirs\" | \"context\" | \"usage\" | \"promptCache\" | \"cacheHitRate\" | \"memory\" | \"environment\" | \"tools\" | \"skills\" | \"mcp\" | \"agents\" | \"todos\" | \"sessionTime\" | \"sessionTokens\" | \"cost\" | \"compactions\"",
     "freeText": false,
@@ -105,7 +108,7 @@
       "cost",
       "compactions"
     ],
-    "description": "Expanded-mode element order. Omit entries to hide them in expanded mode. Existing configs keep their explicit order until updated. `sessionTokens` isn't in the default order: add it to place the `display.showSessionTokens` summary like any other element, for example in a `display.mergeGroups` group with `project`. Left out, it stays on its own last line. `cost` works the same way: left out, the cost segment stays on the first line (where `projectLineOrder` can move it); added, it becomes its own element, for example `\"context\",\"usage\",\"cost\"` in `elementOrder` with `[\"context\",\"usage\",\"cost\"]` in `display.mergeGroups` puts it beside context and usage. `compactions` (the `display.showCompactions` count) works like `sessionTokens`: left out, it stays on its own last line; added, it takes its place, for example in a `[\"context\",\"compactions\",\"usage\"]` group."
+    "description": "Expanded-mode element order. Omit entries to hide them in expanded mode. Existing configs keep their explicit order until updated. `sessionTokens`, `cost` and `compactions` are placed like any other element. Left out, the `display.showSessionTokens` summary and the `display.showCompactions` count each stay on their own last line, and the cost segment stays on the first line (where `projectLineOrder` can move it). For example, `\"context\",\"usage\",\"cost\"` in `elementOrder` with `[\"context\",\"usage\",\"cost\"]` in `display.mergeGroups` puts cost beside context and usage."
   },
   {
     "key": "projectLineOrder",
@@ -128,7 +131,7 @@
       "agentCount",
       "workflowCount"
     ],
-    "description": "Optional leading order of segments *within* the first line, in both layouts. Visibility stays with the `display.show*` flags, and omitted segments retain their existing renderer order. `model` covers provider + model + effort (plus the context bar in compact mode); `project` covers path + added dirs + git as one segment. Example: `[\"project\",\"model\"]` puts the project/git block before the model badge. `compactions` (the `display.showCompactions` count) can only be ordered this way in the compact layout; in the expanded layout, place it with `elementOrder`."
+    "description": "Optional leading order of segments *within* the first line, in both layouts. Visibility stays with the `display.show*` flags, and omitted segments retain their existing renderer order. `model` covers provider + model + effort (plus the context bar in compact mode); `project` covers path + added dirs + git as one segment. Example: `[\"project\",\"model\"]` puts the project/git block before the model badge. `compactions` (the `display.showCompactions` count) can only be ordered this way in the compact layout; in the expanded layout, place it with `elementOrder`. In the expanded layout, `cost` is on this line only when `elementOrder` leaves it out."
   },
   {
     "key": "gitStatus.enabled",
@@ -683,8 +686,17 @@
     "key": "display.mergeGroups",
     "default": [
       [
-        "context",
-        "usage"
+        "promptCache",
+        "cacheHitRate"
+      ],
+      [
+        "cost",
+        "sessionTokens",
+        "compactions"
+      ],
+      [
+        "environment",
+        "sessionTime"
       ]
     ],
     "accepts": "a list of groups, each 2 or more of \"project\" | \"addedDirs\" | \"context\" | \"usage\" | \"promptCache\" | \"cacheHitRate\" | \"memory\" | \"environment\" | \"tools\" | \"skills\" | \"mcp\" | \"agents\" | \"todos\" | \"sessionTime\" | \"sessionTokens\" | \"cost\" | \"compactions\", each element in one group",

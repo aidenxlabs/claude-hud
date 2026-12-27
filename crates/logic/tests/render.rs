@@ -85,7 +85,7 @@ fn cache_memory_and_time() {
     let ctx = json!({"memoryUsage":{"usedPercent":50,"usedBytes":1610612736_i64,"totalBytes":3221225472_i64},"stdin":{"prompt_cache":{"caching_observed":true,"warm":true,"expires_at":45,"hit_ratio":0.125}},"transcript":{"sessionStart":0,"lastAssistantResponseAt":-65000},"config":{"elementOrder":["promptCache","cacheHitRate","memory","sessionTime"],"display":{"showPromptCache":true,"promptCacheFormat":"relative","showCacheHitRate":true,"showMemoryUsage":true,"showSessionStartDate":true,"showLastResponseAt":true}}});
     assert_eq!(
         plain(ctx),
-        "Cache ⏱ 45s\nCache hit 12.5%\nApprox RAM █████░░░░░ 1.5 GB / 3.0 GB (50%)\nStarted: 1970-01-01 00:00 │ Last reply: 1m ago"
+        "Cache ⏱ 45s │ Cache hit 12.5%\nApprox RAM █████░░░░░ 1.5 GB / 3.0 GB (50%)\nStarted: 1970-01-01 00:00 │ Last reply: 1m ago"
     );
 }
 #[test]
@@ -95,6 +95,38 @@ fn running_tools_skills_agents_and_todos() {
         plain(ctx),
         "◐ Edit: a.txt | ✓ Read ×2\n✓ Skills (1): debug\n◐ worker [haiku-4.5] (4s)\n▸ ship (1/2)"
     );
+}
+#[test]
+fn default_layout_gives_each_category_its_own_line() {
+    let display = json!({"showCost":true,"showMemoryUsage":true,"showPromptCache":true,"showCacheHitRate":true,"showSessionTokens":true,"showSessionStartDate":true,"showOutputStyle":true,"showTools":true,"showSkills":true});
+    let mut ctx = json!({
+        "stdin":{"model":{"id":"Opus"},"cwd":"/tmp/app","output_style":{"name":"default"},"cost":{"total_cost_usd":1.5},"context_window":{"used_percentage":45,"context_window_size":200000},"prompt_cache":{"caching_observed":true,"warm":true,"expires_at":45,"hit_ratio":0.125}},
+        "usageData":{"fiveHour":25,"fiveHourResetAt":17100000},
+        "memoryUsage":{"usedPercent":50,"usedBytes":1610612736_i64,"totalBytes":3221225472_i64},
+        "transcript":{"sessionStart":0,"sessionTokens":{"inputTokens":1000,"outputTokens":200},"tools":[{"name":"Skill"},{"name":"Read"}],"skills":["debug"]},
+        "config":logic::config::normalize(&json!({"display":display}))
+    });
+    let text = plain(ctx.clone());
+    let lines: Vec<_> = text.lines().collect();
+    let starts = [
+        "[Opus] │ app",
+        "Context ",
+        "Usage ",
+        "Approx RAM ",
+        "Cache ",
+        "Cost $1.50 │ Tokens ",
+        "style: default │ Started:",
+        "✓ Read",
+        "✓ Skills",
+    ];
+    assert_eq!(lines.len(), starts.len(), "{text}");
+    for (line, start) in lines.iter().zip(starts) {
+        assert!(line.starts_with(start), "{line:?} lacks {start:?}\n{text}");
+    }
+    assert!(lines[4].contains(" │ Cache hit "), "{text}");
+    // A context without layout keys falls back to the schema defaults.
+    ctx["config"] = json!({"display":display});
+    assert_eq!(plain(ctx), text);
 }
 #[test]
 fn translations_and_aliases() {

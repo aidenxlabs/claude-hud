@@ -94,15 +94,19 @@ For a source install, run `git pull --ff-only` from the repository root, move th
 
 ## What You See
 
-The default is two lines:
+The default gives each category its own line:
 
 ```
 [Opus] │ my-project git:(main*)
-Context █████░░░░░ 45% │ Usage ██░░░░░░░░ 25% (resets in 1h 30m)
+Context █████░░░░░ 45%
+Usage ██░░░░░░░░ 25% (resets in 1h 30m)
 ```
 
 - **Line 1**: model, a provider label when one is detected (`Bedrock`, `Vertex`, `MiniMax`), project path, and git branch.
-- **Line 2**: context used (green, then yellow, then red as it fills) and your subscriber rate limits.
+- **Line 2**: context used (green, then yellow, then red as it fills).
+- **Line 3**: your subscriber rate limits.
+
+To put context and usage back on one line, set `display.mergeGroups` to `[["context","usage"]]`.
 
 Optional lines include tools, agents and todos, plus about a hundred other options:
 

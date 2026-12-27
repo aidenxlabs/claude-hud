@@ -4,7 +4,7 @@ Thanks for contributing to Claude HUD. This repo is small and fast-moving, so we
 
 ## Scope
 
-The default HUD stays a two-line local statusline. New display stays opt-in unless it fixes a wrong default. Do not add onboarding steps.
+The default HUD stays a local statusline with one line per category. New display stays opt-in unless it fixes a wrong default. Do not add onboarding steps.
 
 We will not take:
 

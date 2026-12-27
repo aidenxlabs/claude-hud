@@ -19,6 +19,12 @@ fn num(v: &V) -> f64 {
 fn arr(v: &V) -> &[V] {
     v.as_array().map_or(&[], Vec::as_slice)
 }
+fn list<'a>(v: &'a V, key: &str) -> &'a [V] {
+    v.as_array().map_or_else(
+        || arr(&crate::config::entry(key).unwrap().default),
+        Vec::as_slice,
+    )
+}
 fn text(v: &V, n: usize) -> String {
     cut(clean(s(v)).trim(), n, "")
 }
@@ -84,26 +90,10 @@ pub fn render(ctx: &V, columns: Option<usize>, now: i64) -> Vec<String> {
         columns.or(max)
     }
     .map(|n| n.clamp(1, 1000));
-    let order = if c["elementOrder"].is_array() {
-        arr(&c["elementOrder"]).iter().map(s).collect()
-    } else {
-        vec![
-            "project",
-            "addedDirs",
-            "context",
-            "usage",
-            "promptCache",
-            "cacheHitRate",
-            "memory",
-            "environment",
-            "tools",
-            "skills",
-            "mcp",
-            "agents",
-            "todos",
-            "sessionTime",
-        ]
-    };
+    let order = list(&c["elementOrder"], "elementOrder")
+        .iter()
+        .map(s)
+        .collect();
     let f = Frame {
         ctx,
         config: c,
@@ -279,10 +269,7 @@ impl Frame<'_> {
         } else {
             0
         };
-        let defaults = serde_json::json!([["context", "usage"]]);
-        let groups = self.display["mergeGroups"]
-            .as_array()
-            .map_or(arr(&defaults), Vec::as_slice);
+        let groups = list(&self.display["mergeGroups"], "display.mergeGroups");
         let mut seen = std::collections::HashSet::new();
         for (idx, &k) in self.order.iter().enumerate() {
             if seen.contains(k) {
