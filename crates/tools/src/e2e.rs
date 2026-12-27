@@ -370,10 +370,14 @@ pub fn screen(text: &str, out: &Path, p95: u128) -> Result<()> {
         .rposition(|line| STYLE.replace_all(line, "").contains("────────────────────"))
         .map_or(0, |i| i + 1);
     let block = &lines[start..];
-    let end = block
-        .iter()
-        .rposition(|line| STYLE.replace_all(line, "").contains("Context"))
-        .context("missing HUD context row")?;
+    let last = |label: &str| {
+        block
+            .iter()
+            .rposition(|line| STYLE.replace_all(line, "").contains(label))
+    };
+    let context = last("Context").context("missing HUD context row")?;
+    // Usage has its own row after context unless the two are merged.
+    let end = last("Usage ").map_or(context, |usage| usage.max(context));
     let mut rows = Vec::new();
     for line in &block[..=end] {
         let plain = checked_row(line, true)?;
