@@ -297,7 +297,7 @@
       "remaining",
       "both"
     ],
-    "description": "Context display format (`45%`, `45k/200k`, `55%` remaining, or `45% (45k/200k)`)"
+    "description": "Context display format (`45%`, `45k/200k`, `55%` remaining, or `45% (45k/200k)`). `both` measures its percentage against the model limit it shows, and adds `auto-compact 87%` when Claude Code reports a percentage of a smaller auto-compact window."
   },
   {
     "key": "display.showConfigCounts",
@@ -968,7 +968,7 @@
     "accepts": "a positive whole number, or null",
     "freeText": false,
     "rule": "window",
-    "description": "When set to a positive number such as `200000`, compute the context percentage against this auto-compact window instead of the full model context window, matching the `/context` figure. Leave unset or `null` to preserve default full-window behavior."
+    "description": "When set to a positive number such as `200000`, compute the context percentage against this auto-compact window instead of the full model context window, matching the `/context` figure. Leave unset or `null` to use the percentage Claude Code reports and the model limit it sends."
   },
   {
     "key": "colors.context",

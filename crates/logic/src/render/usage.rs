@@ -88,16 +88,27 @@ impl Frame<'_> {
         } else {
             num(&w["used_percentage"])
         };
-        let other = native >= 5. && live > 0. && live * 100. / native < size * 0.8;
-        let p = if native > 0. {
-            native
-        } else if size > 0. {
-            total / size * 100.
+        let full = if size > 0. { total / size * 100. } else { 0. };
+        let p = if native > 0. { native } else { full }
+            .round()
+            .clamp(0., 100.);
+        // Claude Code measures its percent against the auto-compact window, which can be
+        // smaller than the model limit. Beside that limit, show the limit's own percent.
+        let both = self.display["contextValue"] == "both" && full > 0.;
+        let shown = if both {
+            full.round().clamp(0., 100.)
         } else {
-            0.
-        }
-        .round()
-        .clamp(0., 100.);
+            p
+        };
+        let compact = if both && native - full >= 1. {
+            format!(
+                " · {}",
+                self.t("format.autoCompact")
+                    .replace("{value}", &p.to_string())
+            )
+        } else {
+            String::new()
+        };
         let ratio = if size > 0. {
             format!("{}/{}", tokens(total), tokens(size))
         } else {
@@ -106,8 +117,7 @@ impl Frame<'_> {
         let value = match s(&self.display["contextValue"]) {
             "tokens" => ratio,
             "remaining" => format!("{}%", 100. - p),
-            "both" if other => format!("{p}% ({})", tokens(total)),
-            "both" if size > 0. => format!("{p}% ({ratio})"),
+            "both" if size > 0. => format!("{shown}% ({ratio}){compact}"),
             _ => format!("{p}%"),
         };
         let crit = p >= self.threshold("contextCriticalThreshold", 85.);
@@ -120,7 +130,7 @@ impl Frame<'_> {
         };
         let mut val = self.tint(key, value);
         if self.display["showContextBar"] != false {
-            val = format!("{} {val}", self.bar(p, key))
+            val = format!("{} {val}", self.bar(shown, key))
         }
         let tail = if crit && !u.is_null() && self.display["showTokenBreakdown"] != false {
             self.label(format!(
