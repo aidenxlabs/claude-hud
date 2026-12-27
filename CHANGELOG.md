@@ -18,6 +18,7 @@ The first packaged release of the Rust version. 0.24.0 was only available as sou
 
 ### Fixed
 - `hud preview --set a=1 b=2` now applies every pair, like `hud set`. It used only the first and ignored the rest without an error, so a preview could differ from the saved result. `hud report --note` also keeps every word of an unquoted note.
+- On Windows, `display.externalUsageWritePath` now writes its file. In the 0.24.0 source every write failed without an error.
 
 ## [0.23.0] - 2026-12-17
 

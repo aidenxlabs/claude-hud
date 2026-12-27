@@ -527,17 +527,25 @@ pub fn snapshot_guards(path: &Path) -> Result<Vec<File>> {
     const BACKUP_SEMANTICS: u32 = 0x02000000;
     const OPEN_REPARSE_POINT: u32 = 0x00200000;
     const FILE_SHARE_READ: u32 = 1;
+    const FILE_SHARE_WRITE: u32 = 2;
     // Attribute access alone does not participate in Windows sharing checks.
     const FILE_LIST_DIRECTORY: u32 = 0x01;
     const FILE_READ_ATTRIBUTES: u32 = 0x80;
     // Hold each ancestor from the root down and deny delete/write sharing
     // until the temporary file is renamed. Fail closed on junctions.
+    // The rename itself opens the file's own directory for writing, so that
+    // one denies only delete sharing, which still blocks moving it.
     let mut guards = Vec::new();
     let dirs = path.ancestors().skip(1).collect::<Vec<_>>();
     for dir in dirs.into_iter().rev() {
+        let share = if path.parent() == Some(dir) {
+            FILE_SHARE_READ | FILE_SHARE_WRITE
+        } else {
+            FILE_SHARE_READ
+        };
         let f = OpenOptions::new()
             .access_mode(FILE_LIST_DIRECTORY | FILE_READ_ATTRIBUTES)
-            .share_mode(FILE_SHARE_READ)
+            .share_mode(share)
             .custom_flags(BACKUP_SEMANTICS | OPEN_REPARSE_POINT)
             .open(dir)?;
         let meta = f.metadata()?;

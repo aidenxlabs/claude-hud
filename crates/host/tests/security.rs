@@ -128,6 +128,7 @@ fn snapshot_guards_prevent_ancestor_rename_until_drop() {
     fs::create_dir_all(&nested).unwrap();
     let guards = storage::snapshot_guards(&nested.join("usage.json")).unwrap();
     fs::rename(&original, &moved).expect_err("a guarded ancestor must stay in place");
+    fs::rename(&nested, &moved).expect_err("the guarded parent must stay in place");
     drop(guards);
     fs::rename(&original, &moved).unwrap();
     assert!(moved.join("nested").is_dir());
