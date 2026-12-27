@@ -4,6 +4,9 @@ All notable changes to Claude HUD will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+- With `display.contextValue` set to `both`, the model's context limit now stays visible for the whole session, and the percentage beside it is measured against that limit. On a 1M model that auto-compacts at 400k, the line started at `0% (0/1.0M)` and later became `87% (348k)`. It now shows `35% (348k/1.0M) · auto-compact 87%`. The `auto-compact` part appears only when Claude Code reports a percentage of a smaller window, and the warning and critical colors still follow it. This replaces the 0.19.1 behavior that hid the limit (#905).
+
 ## [0.25.0] - 2026-12-27
 
 The first packaged release of the Rust version. 0.24.0 was only available as source, and its changes are included here.

@@ -69,7 +69,66 @@ fn context_window_fallback_and_critical_breakdown() {
     ctx["stdin"]["context_window"]["current_usage"] =
         json!({"input_tokens":45000,"cache_read_input_tokens":55000});
     ctx["stdin"]["context_window"]["used_percentage"] = json!(90);
-    assert_eq!(plain(ctx), "Context 90% (100k) (in: 45k, cache: 55k)");
+    assert_eq!(
+        plain(ctx),
+        "Context 50% (100k/200k) · auto-compact 90% (in: 45k, cache: 55k)"
+    );
+}
+#[test]
+fn context_percent_matches_the_model_limit_beside_it() {
+    let line = |lang: &str, size: u64, percent: Option<u64>, live: u64, saved: u64| {
+        let usage = (live > 0).then(|| json!({"input_tokens":2,"cache_read_input_tokens":live-2}));
+        plain(
+            json!({"stdin":{"context_window":{"context_window_size":size,"used_percentage":percent,"current_usage":usage}},"transcript":{"contextTokens":saved},"config":{"language":lang,"display":{"contextValue":"both"},"elementOrder":["context"]}}),
+        )
+    };
+    // One session on a 1M model that auto-compacts at 400k: start, early, late, just compacted, next reply.
+    for (percent, live, saved, expected) in [
+        (None, 0, 0, "░░░░░░░░░░ 0% (0/1.0M)"),
+        (
+            Some(4),
+            16000,
+            0,
+            "░░░░░░░░░░ 2% (16k/1.0M) · auto-compact 4%",
+        ),
+        (
+            Some(29),
+            115085,
+            0,
+            "█░░░░░░░░░ 12% (115k/1.0M) · auto-compact 29%",
+        ),
+        (
+            Some(87),
+            347994,
+            0,
+            "████░░░░░░ 35% (348k/1.0M) · auto-compact 87% (in: 2, cache: 348k)",
+        ),
+        (None, 0, 93504, "█░░░░░░░░░ 9% (94k/1.0M)"),
+        (
+            Some(23),
+            93504,
+            0,
+            "█░░░░░░░░░ 9% (94k/1.0M) · auto-compact 23%",
+        ),
+    ] {
+        assert_eq!(
+            line("en", 1000000, percent, live, saved),
+            format!("Context {expected}")
+        );
+    }
+    // The limit follows the model, and a rounding difference is not a second window.
+    assert_eq!(
+        line("en", 200000, Some(45), 91800, 0),
+        "Context █████░░░░░ 46% (92k/200k)"
+    );
+    for (lang, expected) in [
+        ("zh", "自动压缩 29%"),
+        ("zh-TW", "自動壓縮 29%"),
+        ("pt-BR", "compactação automática 29%"),
+    ] {
+        let text = line(lang, 1000000, Some(29), 115085, 0);
+        assert!(text.ends_with(&format!(" · {expected}")), "{text}");
+    }
 }
 #[test]
 fn pace_alert_overrides_threshold_and_limit_uses_absolute_clock() {

@@ -1,5 +1,5 @@
 {
-  "note": "Native used_percentage measured against a smaller window must not be shown over context_window_size (#905).",
+  "note": "Native used_percentage measured against a smaller window must not be shown over context_window_size (#905). The model limit stays visible with its own percentage.",
   "columns": 116,
   "stdin": {
     "session_id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
@@ -75,8 +75,9 @@
     "only safe escapes",
     "no line wider than columns",
     "every line closes its OSC 8 link",
-    "lacks /1.0M)",
-    "contains 18%"
+    "contains 9% (86k/1.0M)",
+    "lacks 18% (86k",
+    "contains auto-compact 18%"
   ],
   "config": {
     "pathLevels": 3,

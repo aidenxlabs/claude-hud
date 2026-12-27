@@ -48,6 +48,12 @@ pub fn message(key: &str, language: usize) -> &str {
             "已過 {value}%",
             "{value}% decorrido",
         ][language],
+        "format.autoCompact" => [
+            "auto-compact {value}%",
+            "自动压缩 {value}%",
+            "自動壓縮 {value}%",
+            "compactação automática {value}%",
+        ][language],
         "init.initializing" => [
             "[claude-hud] Initializing...",
             "[claude-hud] 正在初始化...",
