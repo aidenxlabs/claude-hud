@@ -39,6 +39,8 @@ The [Releases page](https://github.com/aidenxlabs/claude-hud/releases/latest) ha
 | Linux, x86_64 | `x86_64-unknown-linux-gnu` |
 | Windows, x86_64 | `x86_64-pc-windows-msvc` |
 
+The Linux packages need glibc 2.34 or later on x86_64 (Ubuntu 22.04, Debian 12) and 2.39 or later on arm64 (Ubuntu 24.04, Debian 13). On an older system, [build from source](#build-from-source).
+
 On macOS and Linux, download, check and extract it to a permanent location. On Linux, use `sha256sum -c -` in place of `shasum -a 256 -c -`.
 
 ```bash

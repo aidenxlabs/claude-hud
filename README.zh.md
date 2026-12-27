@@ -39,6 +39,8 @@ claude plugin marketplace remove claude-hud --scope user
 | Linux，x86_64 | `x86_64-unknown-linux-gnu` |
 | Windows，x86_64 | `x86_64-pc-windows-msvc` |
 
+Linux 安装包对 glibc 版本有要求：x86_64 需要 2.34 或更高（如 Ubuntu 22.04、Debian 12），arm64 需要 2.39 或更高（如 Ubuntu 24.04、Debian 13）。更旧的系统请[从源码构建](#从源码构建)。
+
 在 macOS 和 Linux 上，执行以下命令下载、校验并解压到固定位置。Linux 请把 `shasum -a 256 -c -` 换成 `sha256sum -c -`。
 
 ```bash
