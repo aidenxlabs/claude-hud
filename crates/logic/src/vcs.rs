@@ -101,6 +101,55 @@ fn numstat(raw: &str, files: &mut [V]) -> V {
     json!({"added":a,"deleted":d})
 }
 
+// `here` holds the session's root, git directory and common git directory.
+// Without a certain match no entry is current.
+pub(super) fn worktrees(list: &V, here: &V) -> V {
+    let here: Vec<_> = strval(&here["stdout"]).lines().collect();
+    let (root, in_main) = match here.as_slice() {
+        [root, dir, common] => (Some(*root), dir == common),
+        _ => (None, false),
+    };
+    let mut entries = vec![];
+    let (mut linked, mut marked) = (false, false);
+    let records = strval(&list["stdout"]).split_terminator("\0\0");
+    for (i, record) in records.enumerate() {
+        let fields: Vec<_> = record.split('\0').collect();
+        let value = |key: &str| fields.iter().find_map(|f| f.strip_prefix(key));
+        let Some(path) = fields[0].strip_prefix("worktree ") else {
+            return V::Null;
+        };
+        if fields
+            .iter()
+            .any(|f| matches!(f.split(' ').next(), Some("bare" | "prunable")))
+        {
+            continue;
+        }
+        let current = !marked
+            && if i == 0 {
+                in_main
+            } else {
+                !in_main && root == Some(path)
+            };
+        marked |= current;
+        linked |= i > 0;
+        // For submodules git lists the main checkout by its git directory.
+        let path = root.filter(|_| current).unwrap_or(path);
+        let name = path
+            .rsplit('/')
+            .find(|part| !part.is_empty())
+            .unwrap_or(path);
+        let branch = value("branch ")
+            .map(|b| b.strip_prefix("refs/heads/").unwrap_or(b))
+            .or_else(|| value("HEAD ").filter(|h| hex(h))?.get(..7))
+            .filter(|b| *b != name)
+            .unwrap_or_default();
+        entries.push(
+            json!({"name":label(name, 24, "…"),"branch":label(branch, 24, "…"),"current":current}),
+        );
+    }
+    if linked { V::Array(entries) } else { V::Null }
+}
+
 pub(super) fn status(stdin: &V, c: &V, ask: &mut Ask<'_>) -> Option<V> {
     if strval(&stdin["cwd"]).is_empty() {
         return None;

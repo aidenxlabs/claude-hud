@@ -439,3 +439,139 @@ fn ledger_unavailable_suppresses_totals() {
         assert_eq!(writes, usize::from(read.is_null()));
     }
 }
+
+fn record(path: &str, tail: &str) -> String {
+    format!("worktree {path}\0HEAD {}\0{tail}\0\0", "a1b2c3d4".repeat(5))
+}
+fn worktrees(list: Value, here: &str) -> Value {
+    let config = json!({"gitStatus":{"enabled":true,"showWorktree":"line"}});
+    let facts = json!({"git.worktrees":list,"git.toplevel":{"stdout":here}});
+    gather(&input(), &config, &mut |_| facts.clone())["worktrees"].take()
+}
+fn sample() -> Value {
+    let list = [
+        record("/w/repo", "branch refs/heads/main"),
+        record("/w/a/feat", "branch refs/heads/one"),
+        record("/w/b/feat", "branch refs/heads/two"),
+        record("/w/repo/.claude/worktrees/demo", "branch refs/heads/demo"),
+        record("/w/det", "detached"),
+        record(
+            "/w/gone",
+            "branch refs/heads/gone\0prunable gitdir file points to non-existent location",
+        ),
+        record("/w/lock", "branch refs/heads/x\0locked reason"),
+    ];
+    json!({"stdout":list.concat()})
+}
+const MAIN: &str = "/w/repo\n/w/repo/.git\n/w/repo/.git\n";
+
+#[test]
+fn worktrees_mark_only_the_current_one() {
+    assert_eq!(
+        worktrees(sample(), MAIN),
+        json!([
+            {"name":"repo","branch":"main","current":true},
+            {"name":"feat","branch":"one","current":false},
+            {"name":"feat","branch":"two","current":false},
+            {"name":"demo","branch":"","current":false},
+            {"name":"det","branch":"a1b2c3d","current":false},
+            {"name":"lock","branch":"x","current":false}
+        ])
+    );
+    let v = worktrees(
+        sample(),
+        "/w/b/feat\n/w/repo/.git/worktrees/feat1\n/w/repo/.git\n",
+    );
+    let marked: Vec<_> = v
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| e["current"] == true)
+        .collect();
+    assert_eq!(marked, [false, false, true, false, false, false]);
+}
+#[test]
+fn worktrees_never_guess_the_current_one() {
+    for here in [
+        "",
+        "/w/new\n/w/repo/.git/worktrees/old\n/w/repo/.git\n", // 手动移动过
+        "/w/b/feat\n/w/repo/.git\n",
+        "/w/re\npo\n/w/repo/.git\n/w/repo/.git\n", // 路径含换行
+    ] {
+        let v = worktrees(sample(), here);
+        assert_eq!(v.as_array().unwrap().len(), 6);
+        assert!(
+            v.as_array().unwrap().iter().all(|e| e["current"] == false),
+            "{here:?}"
+        );
+    }
+}
+#[test]
+fn worktrees_in_submodules_and_bare_repositories() {
+    let list = record("/s/.git/modules/m", "branch refs/heads/main")
+        + &record("/s/wt", "branch refs/heads/sw");
+    let v = worktrees(
+        json!({"stdout":list}),
+        "/s/lib\n/s/.git/modules/m\n/s/.git/modules/m\n",
+    );
+    assert_eq!(v[0], json!({"name":"lib","branch":"main","current":true}));
+    let list =
+        "worktree /w/bare.git\0bare\0\0".to_owned() + &record("/w/x", "branch refs/heads/main");
+    let v = worktrees(
+        json!({"stdout":list}),
+        "/w/x\n/w/bare.git/worktrees/x\n/w/bare.git\n",
+    );
+    assert_eq!(v, json!([{"name":"x","branch":"main","current":true}]));
+}
+#[test]
+fn worktrees_absent_or_unreadable() {
+    let main = record("/w/repo", "branch refs/heads/main");
+    let gone = record("/w/gone", "branch refs/heads/g\0prunable x");
+    for list in [
+        json!({"stdout":""}),
+        json!({"stdout":main}),
+        json!({"stdout":main.clone() + &gone}),
+        json!({"stdout":"garbage\0\0"}),
+        json!({"stdout":main.clone() + "garbage\0\0"}),
+        json!({"stdout":false}),
+        json!({"error":"failed"}),
+        json!({"error":"timeout"}),
+        Value::Null,
+    ] {
+        assert!(worktrees(list.clone(), MAIN).is_null(), "{list}");
+    }
+}
+#[test]
+fn worktree_names_are_cleaned_and_cut() {
+    let (a30, a31) = ("a".repeat(30), "a".repeat(31));
+    let list = record("/w/repo", "branch refs/heads/main")
+        + &record("/w/\u{1b}[31mred\u{202e}", "branch refs/heads/r")
+        + &record(&format!("/w/{a30}"), &format!("branch refs/heads/{a30}"))
+        + &record(&format!("/w/x/{a30}"), &format!("branch refs/heads/{a31}"));
+    let v = worktrees(json!({"stdout":list}), MAIN);
+    let cut = "a".repeat(23) + "…";
+    assert_eq!(v[1]["name"], "red");
+    assert_eq!((&v[2]["name"], &v[2]["branch"]), (&json!(cut), &json!("")));
+    assert_eq!((&v[3]["name"], &v[3]["branch"]), (&json!(cut), &json!(cut)));
+}
+#[test]
+fn worktrees_are_requested_only_for_the_line() {
+    for (git, wanted) in [
+        (json!({"enabled":true,"showWorktree":"line"}), true),
+        (json!({"enabled":true,"showWorktree":true}), false),
+        (json!({"enabled":true}), false),
+        (json!({"enabled":false,"showWorktree":"line"}), false),
+    ] {
+        let mut batches = vec![];
+        gather(&input(), &json!({"gitStatus":git}), &mut |r| {
+            if let Request::Probe(names) = r {
+                batches.push(names)
+            }
+            Value::Null
+        });
+        for name in ["git.worktrees", "git.toplevel"] {
+            assert_eq!(batches[0].iter().any(|n| n == name), wanted, "{git} {name}");
+            assert!(batches[1..].iter().flatten().all(|n| n != name));
+        }
+    }
+}
