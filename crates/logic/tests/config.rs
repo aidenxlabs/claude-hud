@@ -37,3 +37,24 @@ fn values_and_legacy() {
         json!([["project", "context"], ["tools", "agents"]])
     );
 }
+
+#[test]
+fn worktree_modes() {
+    for v in [json!(false), json!(true), json!("line")] {
+        assert!(check("gitStatus.showWorktree", &v).is_ok());
+        assert_eq!(
+            normalize(&json!({"gitStatus":{"showWorktree":v}}))["gitStatus"]["showWorktree"],
+            v
+        );
+    }
+    assert_eq!(
+        normalize(&json!({"gitStatus":{"showWorktree":"row"}}))["gitStatus"]["showWorktree"],
+        false
+    );
+    for v in [json!("row"), json!(1), json!(null)] {
+        assert_eq!(
+            check("gitStatus.showWorktree", &v).unwrap_err(),
+            r#"gitStatus.showWorktree must be true | false | "line""#
+        );
+    }
+}

@@ -206,3 +206,100 @@ fn translations_and_aliases() {
         );
     }
 }
+
+fn worktree_ctx() -> serde_json::Value {
+    json!({"stdin":{"cwd":"/w/repo","workspace":{"git_worktree":"feat-x"}},"gitStatus":{"branch":"main"},
+        "worktrees":[{"name":"repo","branch":"main","current":true},{"name":"feat-x","branch":"feat/x","current":false},{"name":"demo","branch":"","current":false}],
+        "config":{"gitStatus":{"showWorktree":"line"},"elementOrder":["project","context"],"display":{"showModel":false,"showContextBar":false}}})
+}
+#[test]
+fn worktree_line_marks_the_session_checkout() {
+    let mut ctx = worktree_ctx();
+    assert_eq!(
+        plain(ctx.clone()),
+        "repo git:(main)\nWorktrees: ⎇ repo (main) │ feat-x (feat/x) │ demo\nContext 0%"
+    );
+    let raw = render(&ctx, None, 0).remove(1);
+    assert!(
+        raw.contains("\x1b[35m⎇ repo\x1b[0m \x1b[36m(main)\x1b[0m"),
+        "{raw:?}"
+    );
+    assert!(raw.contains("\x1b[2mfeat-x (feat/x)\x1b[0m"), "{raw:?}");
+    ctx["worktrees"][0]["current"] = json!(false);
+    assert!(!plain(ctx.clone()).contains('⎇'));
+    ctx["worktrees"][1]["current"] = json!(true);
+    assert!(plain(ctx.clone()).contains("\nWorktrees: repo (main) │ ⎇ feat-x (feat/x) │ demo\n"));
+    ctx["worktrees"] = json!(null);
+    assert_eq!(plain(ctx.clone()), "repo git:(main)\nContext 0%");
+    ctx["config"]["gitStatus"]["showWorktree"] = json!(true);
+    assert_eq!(plain(ctx), "repo git:(main) ⎇ feat-x\nContext 0%");
+}
+#[test]
+fn worktree_line_keeps_five_and_the_current_one() {
+    let mut ctx = worktree_ctx();
+    for (count, current, want) in [
+        (5, 4, "n0 (b0) │ n1 (b1) │ n2 (b2) │ n3 (b3) │ ⎇ n4 (b4)"),
+        (
+            7,
+            0,
+            "⎇ n0 (b0) │ n1 (b1) │ n2 (b2) │ n3 (b3) │ n4 (b4) │ +2 more",
+        ),
+        (
+            7,
+            6,
+            "n0 (b0) │ n1 (b1) │ n2 (b2) │ n3 (b3) │ ⎇ n6 (b6) │ +2 more",
+        ),
+    ] {
+        ctx["worktrees"] = (0..count)
+            .map(
+                |i| json!({"name":format!("n{i}"),"branch":format!("b{i}"),"current":i == current}),
+            )
+            .collect();
+        assert_eq!(
+            plain(ctx.clone()).lines().nth(1),
+            Some(format!("Worktrees: {want}").as_str())
+        );
+    }
+}
+#[test]
+fn worktree_line_follows_the_project_row() {
+    let base = worktree_ctx();
+    let row = |ctx: &serde_json::Value| {
+        plain(ctx.clone())
+            .lines()
+            .position(|l| l.starts_with("Worktrees:"))
+    };
+    let mut ctx = base.clone();
+    ctx["config"]["display"]["mergeGroups"] = json!([["project", "context"]]);
+    assert!(plain(ctx.clone()).starts_with("repo git:(main) │ Context 0%\nWorktrees:"));
+    ctx = base.clone();
+    ctx["config"]["lineLayout"] = json!("compact");
+    assert_eq!(row(&ctx), Some(1));
+    ctx = base.clone();
+    ctx["config"]["elementOrder"] = json!(["context"]);
+    assert_eq!(row(&ctx), None);
+    ctx = base.clone();
+    ctx["gitStatus"]["vcs"] = json!("jj");
+    ctx["config"]["jjStatus"] = json!({"enabled":true});
+    assert_eq!(row(&ctx), None);
+    for (lang, name) in [
+        ("zh", "工作树"),
+        ("zh-TW", "工作樹"),
+        ("pt-BR", "Worktrees"),
+    ] {
+        ctx = base.clone();
+        ctx["config"]["language"] = json!(lang);
+        assert!(plain(ctx).contains(&format!("\n{name}: ⎇ repo")));
+    }
+}
+#[test]
+fn worktree_line_wraps_between_entries() {
+    let mut ctx = worktree_ctx();
+    ctx["worktrees"][2]["branch"] = json!("worktree-demo");
+    let lines = render(&ctx, Some(60), 0);
+    assert!(lines.iter().all(|l| width(l) <= 60));
+    assert!(
+        strip_ansi(&lines.join("\n"))
+            .contains("\nWorktrees: ⎇ repo (main) │ feat-x (feat/x)\ndemo (worktree-demo)\n")
+    );
+}

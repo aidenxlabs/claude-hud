@@ -168,10 +168,15 @@
   {
     "key": "gitStatus.showWorktree",
     "default": false,
-    "accepts": "true | false",
+    "accepts": "true | false | \"line\"",
     "freeText": false,
-    "rule": "boolean",
-    "description": "In a linked git worktree, show its name after the branch, e.g. `git:(feat/x) ⎇ feat-x`"
+    "rule": "oneOf",
+    "choices": [
+      false,
+      true,
+      "line"
+    ],
+    "description": "In a linked git worktree, `true` shows its name after the branch, e.g. `git:(feat/x) ⎇ feat-x`. `\"line\"` instead lists all of the repository's worktrees on their own line and marks the one this session is in with `⎇`, e.g. `Worktrees: repo (main) │ ⎇ feat-x (feat/x)`. It needs Git 2.36 or later"
   },
   {
     "key": "gitStatus.branchOverflow",
