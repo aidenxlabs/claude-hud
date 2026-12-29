@@ -45,6 +45,8 @@ impl Probes {
                     | "git.numstat"
                     | "git.branch"
                     | "git.describe"
+                    | "git.worktrees"
+                    | "git.toplevel"
                     | "jj"
                     | "memory"
                     | "extra"
@@ -149,6 +151,22 @@ impl Inputs {
             ),
             "git.describe" => run(
                 cmd.args(["describe", "--tags", "--exact-match", "HEAD"]),
+                1000,
+                1 << 20,
+            ),
+            "git.worktrees" => run(
+                cmd.args(["worktree", "list", "--porcelain", "-z"]),
+                1000,
+                1 << 20,
+            ),
+            "git.toplevel" => run(
+                cmd.args([
+                    "rev-parse",
+                    "--path-format=absolute",
+                    "--show-toplevel",
+                    "--absolute-git-dir",
+                    "--git-common-dir",
+                ]),
                 1000,
                 1 << 20,
             ),
@@ -469,6 +487,116 @@ mod tests {
         std::fs::write(d.path().join("new"), "x").unwrap();
         assert_eq!(first, p.get("git.status"));
         assert_eq!(p.get("git.foo"), Value::Null);
+    }
+    fn git_in(dir: &Path, args: &[&str]) {
+        let result = Command::new("git")
+            .env(
+                "GIT_CONFIG_GLOBAL",
+                if cfg!(windows) { "NUL" } else { "/dev/null" },
+            )
+            .env("GIT_CONFIG_NOSYSTEM", "1")
+            .current_dir(dir)
+            .args([
+                "-c",
+                "user.name=Test",
+                "-c",
+                "user.email=test@example.com",
+                "-c",
+                "core.hooksPath=/dev/null",
+            ])
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+    }
+    #[test]
+    fn worktree_list_and_toplevel_agree() {
+        let d = tempfile::tempdir().unwrap();
+        for dir in ["repo/sub", "a", "b", "sep"] {
+            std::fs::create_dir_all(d.path().join(dir)).unwrap();
+        }
+        let repo = d.path().join("repo");
+        git_in(&repo, &["init", "-q", "-b", "main"]);
+        git_in(&repo, &["commit", "-q", "--allow-empty", "-m", "init"]);
+        for (path, branch) in [
+            ("../a/feat", "one"),
+            ("../b/feat", "two"),
+            (".claude/worktrees/demo", "demo"),
+        ] {
+            git_in(&repo, &["worktree", "add", "-q", path, "-b", branch]);
+        }
+        git_in(
+            &d.path().join("sep"),
+            &["init", "-q", "--separate-git-dir", "../gd"],
+        );
+        // (会话目录, 根目录结尾, 是否 linked, 在列表中出现的次数)
+        for (dir, end, linked, listed) in [
+            ("repo", "/repo", false, 1),
+            ("repo/sub", "/repo", false, 1),
+            ("a/feat", "/a/feat", true, 1),
+            ("b/feat", "/b/feat", true, 1),
+            (
+                "repo/.claude/worktrees/demo",
+                "/repo/.claude/worktrees/demo",
+                true,
+                1,
+            ),
+            ("sep", "/sep", false, 0),
+        ] {
+            let mut p = Probes::new(Some(d.path().join(dir)), &[]);
+            let list = p.get("git.worktrees")["stdout"]
+                .as_str()
+                .unwrap()
+                .to_owned();
+            let here = p.get("git.toplevel")["stdout"].as_str().unwrap().to_owned();
+            let here: Vec<_> = here.lines().collect();
+            assert_eq!(here.len(), 3, "{dir}");
+            assert!(here[0].ends_with(end), "{dir}: {here:?}");
+            assert_eq!(here[1] != here[2], linked, "{dir}: {here:?}");
+            let entry = format!("worktree {}", here[0]);
+            assert_eq!(
+                list.split('\0').filter(|s| *s == entry).count(),
+                listed,
+                "{dir}: {list}"
+            );
+        }
+    }
+    #[test]
+    fn removed_directory_reports_errors() {
+        let d = tempfile::tempdir().unwrap();
+        let mut p = Probes::new(Some(d.path().join("gone")), &[]);
+        for name in ["git.worktrees", "git.toplevel"] {
+            assert_eq!(p.get(name), json!({"error":"failed"}));
+        }
+    }
+    #[cfg(unix)]
+    #[test]
+    fn toplevel_resolves_symlinks() {
+        let d = tempfile::tempdir().unwrap();
+        let repo = d.path().join("repo");
+        std::fs::create_dir(&repo).unwrap();
+        git_in(&repo, &["init", "-q", "-b", "main"]);
+        git_in(&repo, &["commit", "-q", "--allow-empty", "-m", "init"]);
+        git_in(&repo, &["worktree", "add", "-q", "../feat", "-b", "feat"]);
+        let link = d.path().join("link");
+        std::os::unix::fs::symlink(d.path().join("feat"), &link).unwrap();
+        let root = |dir: PathBuf| {
+            let here = Probes::new(Some(dir), &[]).get("git.toplevel");
+            here["stdout"]
+                .as_str()
+                .unwrap()
+                .lines()
+                .next()
+                .unwrap()
+                .to_owned()
+        };
+        let real = root(d.path().join("feat"));
+        assert!(real.ends_with("/feat"), "{real}");
+        assert_eq!(root(link), real);
     }
     #[cfg(unix)]
     #[test]
