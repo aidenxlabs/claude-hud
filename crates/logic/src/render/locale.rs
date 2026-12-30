@@ -16,6 +16,7 @@ pub fn message(key: &str, language: usize) -> &str {
         "label.sessionStarted" => ["Started", "开始", "開始", "Início"][language],
         "label.lastReply" => ["Last reply", "上次回复", "上次回覆", "Última resposta"][language],
         "label.advisor" => ["Advisor", "顾问", "顧問", "Consultor"][language],
+        "label.worktrees" => ["Worktrees", "工作树", "工作樹", "Worktrees"][language],
         "label.compactions" => ["Compactions", "压缩次数", "壓縮次數", "Compactações"][language],
         "label.agents" => ["Agents", "代理", "代理", "Agentes"][language],
         "label.workflows" => ["Workflows", "工作流", "工作流", "Fluxos"][language],

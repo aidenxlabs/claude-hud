@@ -376,6 +376,40 @@ impl Frame<'_> {
         }
         out
     }
+    pub(super) fn worktrees(&self) -> String {
+        let entries = arr(&self.ctx["worktrees"]);
+        if entries.is_empty() || self.ctx["gitStatus"]["vcs"] == "jj" {
+            return String::new();
+        }
+        let mut shown: Vec<_> = entries.iter().take(5).collect();
+        if let Some(current) = entries.iter().skip(5).find(|e| e["current"] == true) {
+            shown[4] = current
+        }
+        let mut parts: Vec<_> = shown
+            .into_iter()
+            .map(|e| {
+                let (name, mut branch) = (s(&e["name"]), s(&e["branch"]).to_owned());
+                if !branch.is_empty() {
+                    branch = format!("({branch})")
+                }
+                if e["current"] != true {
+                    return dim(join(vec![name.into(), branch], " "));
+                }
+                if !branch.is_empty() {
+                    branch = self.tint("gitBranch", branch)
+                }
+                join(vec![self.tint("git", format!("⎇ {name}")), branch], " ")
+            })
+            .collect();
+        if entries.len() > 5 {
+            parts.push(dim(format!("+{} more", entries.len() - 5)))
+        }
+        format!(
+            "{} {}",
+            self.label(format!("{}:", self.t("label.worktrees"))),
+            parts.join(" │ ")
+        )
+    }
     pub(super) fn files(&self) -> String {
         if self.config["gitStatus"]["showFileStats"] != true
             || self.width_limit.is_some_and(|n| n < 60)

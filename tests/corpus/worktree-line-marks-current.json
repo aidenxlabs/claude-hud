@@ -1,0 +1,40 @@
+{
+  "note": "gitStatus.showWorktree \"line\" lists every worktree and marks the one the session is in.",
+  "columns": 100,
+  "stdin": {
+    "model": {
+      "display_name": "Opus 5.5"
+    },
+    "context_window": {
+      "used_percentage": 11,
+      "context_window_size": 1000000
+    },
+    "cwd": "/home/user/feat-x",
+    "workspace": {
+      "git_worktree": "feat-x"
+    }
+  },
+  "facts": {
+    "git.status": {
+      "stdout": "# branch.oid 0123456789abcdef0123456789abcdef01234567\u0000# branch.head feat/x\u0000"
+    },
+    "git.worktrees": {
+      "stdout": "worktree /home/user/proj\u0000HEAD 0123456789abcdef0123456789abcdef01234567\u0000branch refs/heads/main\u0000\u0000worktree /home/user/feat-x\u0000HEAD 0123456789abcdef0123456789abcdef01234567\u0000branch refs/heads/feat/x\u0000\u0000"
+    },
+    "git.toplevel": {
+      "stdout": "/home/user/feat-x\n/home/user/proj/.git/worktrees/feat-x\n/home/user/proj/.git\n"
+    }
+  },
+  "config": {
+    "gitStatus": {
+      "showWorktree": "line"
+    }
+  },
+  "expect": [
+    "exit 0",
+    "only safe escapes",
+    "no line wider than columns",
+    "contains Worktrees: proj (main) │ ⎇ feat-x (feat/x)",
+    "lacks git:(feat/x) ⎇"
+  ]
+}

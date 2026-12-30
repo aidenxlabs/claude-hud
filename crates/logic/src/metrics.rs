@@ -165,6 +165,13 @@ pub fn gather(input: &Input, config: &V, ask: &mut Ask<'_>) -> V {
     if write {
         probes.push("usage.target".into())
     }
+    let git = &config["gitStatus"];
+    let show_worktrees = git["enabled"] == true
+        && git["showWorktree"] == "line"
+        && !strval(&stdin["cwd"]).is_empty();
+    if show_worktrees {
+        probes.extend(["git.worktrees".into(), "git.toplevel".into()])
+    }
     let facts = ask(Request::Probe(probes));
     let show_auth = files && (d["showAuth"] == true || d["showAuthUser"] == true);
     let show_counts = files && d["showConfigCounts"] == true;
@@ -186,6 +193,9 @@ pub fn gather(input: &Input, config: &V, ask: &mut Ask<'_>) -> V {
     }
     out["extraLabel"] = json!(extra(&facts["extra"]));
     out["gitStatus"] = json!(crate::vcs::status(stdin, config, ask));
+    if show_worktrees {
+        out["worktrees"] = crate::vcs::worktrees(&facts["git.worktrees"], &facts["git.toplevel"])
+    }
     out["transcript"] = crate::transcript::read(
         files && !strval(&stdin["transcript_path"]).is_empty() && needs_transcript(stdin, config),
         d,

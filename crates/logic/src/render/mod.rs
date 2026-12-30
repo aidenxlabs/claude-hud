@@ -248,8 +248,12 @@ impl Frame<'_> {
     }
     fn rows(&self) -> Vec<(String, bool)> {
         let mut rows = vec![];
+        let worktrees = self.worktrees();
         if self.compact {
             rows.push((self.header(), false));
+            if !worktrees.is_empty() {
+                rows.push((worktrees, false))
+            }
             for k in ACTIVITY {
                 let v = self.activity(k);
                 if !v.is_empty() {
@@ -339,6 +343,9 @@ impl Frame<'_> {
                     );
                 }
                 rows.push((line, entries.iter().any(|(key, _)| ACTIVITY.contains(key))))
+            }
+            if seq.contains(&"project") && !worktrees.is_empty() {
+                rows.push((worktrees.clone(), false))
             }
         }
         let files = self.files();
