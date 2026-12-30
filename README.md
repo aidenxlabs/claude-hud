@@ -18,7 +18,7 @@ Run `claude --version` to check for Claude Code **2.1.260+**. Building from sour
 <details>
 <summary>Already have a claude-hud marketplace?</summary>
 
-Run `claude plugin marketplace list` and check its source. If it already points to your package or build directory, follow [Updates](#updates). To switch from a different user-scoped installation, first save your current `statusLine` setting. Run the following only if you intend to remove that plugin and its marketplace. Skip the first command if the plugin is absent.
+Run `claude plugin marketplace list` and check its source. If it already points to `~/.claude/plugins/claude-hud/package`, follow [Updates](#updates). If it points to an older package or build directory, such as `~/.claude-hud/` or `target/distribution/`, follow the steps below once. Adding the new directory replaces the old location, and your settings are kept. To switch from a different user-scoped installation, first save your current `statusLine` setting. Run the following only if you intend to remove that plugin and its marketplace. Skip the first command if the plugin is absent.
 
 ```sh
 claude plugin uninstall claude-hud@claude-hud --keep-data
@@ -41,13 +41,14 @@ The [Releases page](https://github.com/aidenxlabs/claude-hud/releases/latest) ha
 
 The Linux packages need glibc 2.34 or later on x86_64 (Ubuntu 22.04, Debian 12) and 2.39 or later on arm64 (Ubuntu 24.04, Debian 13). On an older system, [build from source](#build-from-source).
 
-On macOS and Linux, download, check and extract it to a permanent location. On Linux, use `sha256sum -c -` in place of `shasum -a 256 -c -`.
+On macOS and Linux, download, check and extract it into your Claude Code directory. On Linux, use `sha256sum -c -` in place of `shasum -a 256 -c -`.
 
 ```bash
 target=aarch64-apple-darwin
 url=https://github.com/aidenxlabs/claude-hud/releases/latest/download
-mkdir -p "$HOME/.claude-hud/$target"
-cd "$HOME/.claude-hud/$target"
+package="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/claude-hud/package"
+mkdir -p "$package"
+cd "$package"
 curl -fLO "$url/$target.tar.gz"
 curl -fLO "$url/SHA256SUMS"
 grep "$target" SHA256SUMS | shasum -a 256 -c -
@@ -62,8 +63,10 @@ The macOS packages are not signed with an Apple Developer ID. macOS may block a 
 ```powershell
 $target = "x86_64-pc-windows-msvc"
 $url = "https://github.com/aidenxlabs/claude-hud/releases/latest/download"
-New-Item -ItemType Directory -Force "$HOME/.claude-hud/$target" | Out-Null
-cd "$HOME/.claude-hud/$target"
+$config = if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { "$HOME/.claude" }
+$package = "$config/plugins/claude-hud/package"
+New-Item -ItemType Directory -Force $package | Out-Null
+cd $package
 Invoke-WebRequest "$url/$target.tar.gz" -OutFile "$target.tar.gz"
 Invoke-WebRequest "$url/SHA256SUMS" -OutFile SHA256SUMS
 (Get-FileHash "$target.tar.gz").Hash
@@ -89,7 +92,10 @@ rustup target add wasm32-unknown-unknown
 cargo fetch --locked
 cargo build --frozen --release -p host --target "$target"
 cargo run --frozen -p tools -- package --target "$target"
-cd "target/distribution/$target"
+package="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/claude-hud/package"
+mkdir -p "$package"
+cp -R "target/distribution/$target/." "$package/"
+cd "$package"
 ```
 
 <details>
@@ -105,14 +111,18 @@ rustup target add wasm32-unknown-unknown
 cargo fetch --locked
 cargo build --frozen --release -p host --target "$target"
 cargo run --frozen -p tools -- package --target "$target"
-cd "target/distribution/$target"
+$config = if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { "$HOME/.claude" }
+$package = "$config/plugins/claude-hud/package"
+New-Item -ItemType Directory -Force $package | Out-Null
+Copy-Item -Recurse -Force "target/distribution/$target/*" $package
+cd $package
 ```
 
 </details>
 
 ### Install the local plugin
 
-Both routes leave you in the plugin directory, which contains `.claude-plugin/`, `skills/` and `bin/`.
+Both routes put the plugin in `~/.claude/plugins/claude-hud/package` (under `$CLAUDE_CONFIG_DIR` if set) and leave you in that directory. It contains `.claude-plugin/`, `skills/` and `bin/`.
 
 Run the following from that directory. `"$PWD"` passes its absolute path.
 
@@ -134,13 +144,13 @@ If the short name `/hud` is available, it works too. Send a message and look for
 
 ### Updates
 
-Keep the registered directory in place. Before running `cargo clean`, remember that it removes `target/distribution/` as well.
+Claude Code reads the plugin from `~/.claude/plugins/claude-hud/package`, so keep that directory in place. To update, first move it aside, for example to `package.old`, instead of copying over it.
 
-For a source install, run `git pull --ff-only` from the repository root, move the old `target/distribution/<target>` directory aside, and repeat the build commands from the `target` assignment through `package`. The packager refuses to overwrite an existing directory. For an archive, replace the extracted contents at the same path. Start a new session or run `/reload-plugins`, then ask `/claude-hud:hud` to reinstall the native status line. Keep the previous package until the new one works.
+For a source install, run `git pull --ff-only` from the repository root, delete the old `target/distribution/<target>` directory, and repeat the build commands from the `target` assignment onward. The packager refuses to overwrite an existing directory. For a downloaded package, repeat the download commands. Start a new session or run `/reload-plugins`, then ask `/claude-hud:hud` to reinstall the native status line. Delete `package.old` once the new one works.
 
 **Migrating from the legacy launcher?** Install once through the skill to reuse your configuration and cost history. If another status line is configured, check its command before approving replacement.
 
-**Rollback and removal.** If settings already existed, the installer reports a `backupPath`. Restore just the old `statusLine` entry in `~/.claude/settings.json`, or remove that entry if the HUD added it. Use `$CLAUDE_CONFIG_DIR` in place of `~/.claude` if set. Uninstalling the plugin alone leaves the installed status line in place. To remove the plugin and marketplace too, use the two removal commands above.
+**Rollback and removal.** If settings already existed, the installer reports a `backupPath`. Restore just the old `statusLine` entry in `~/.claude/settings.json`, or remove that entry if the HUD added it. Use `$CLAUDE_CONFIG_DIR` in place of `~/.claude` if set. Uninstalling the plugin alone leaves the installed status line in place. To remove the plugin and marketplace too, use the two removal commands above, then delete `~/.claude/plugins/claude-hud/package`.
 
 ## What You See
 
