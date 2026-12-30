@@ -18,7 +18,7 @@
 <details>
 <summary>已经添加过名为 claude-hud 的插件市场？</summary>
 
-运行 `claude plugin marketplace list` 查看来源。如果已指向本机的安装包或构建目录，请直接看[更新](#更新)。如果要从其他用户级安装切换过来，先保存当前的 `statusLine` 设置。仅在确定要移除原插件和同名市场时执行以下命令。尚未安装插件时跳过第一条。
+运行 `claude plugin marketplace list` 查看来源。如果已指向 `~/.claude/plugins/claude-hud/package`，请直接看[更新](#更新)。如果指向以前的安装包或构建目录，例如 `~/.claude-hud/` 或 `target/distribution/`，请按下面的步骤重新安装一次。添加新目录后会替换原来的位置，配置会保留。如果要从其他用户级安装切换过来，先保存当前的 `statusLine` 设置。仅在确定要移除原插件和同名市场时执行以下命令。尚未安装插件时跳过第一条。
 
 ```sh
 claude plugin uninstall claude-hud@claude-hud --keep-data
@@ -41,13 +41,14 @@ claude plugin marketplace remove claude-hud --scope user
 
 Linux 安装包对 glibc 版本有要求：x86_64 需要 2.34 或更高（如 Ubuntu 22.04、Debian 12），arm64 需要 2.39 或更高（如 Ubuntu 24.04、Debian 13）。更旧的系统请[从源码构建](#从源码构建)。
 
-在 macOS 和 Linux 上，执行以下命令下载、校验并解压到固定位置。Linux 请把 `shasum -a 256 -c -` 换成 `sha256sum -c -`。
+在 macOS 和 Linux 上，执行以下命令下载、校验并解压到 Claude Code 的目录下。Linux 请把 `shasum -a 256 -c -` 换成 `sha256sum -c -`。
 
 ```bash
 target=aarch64-apple-darwin
 url=https://github.com/aidenxlabs/claude-hud/releases/latest/download
-mkdir -p "$HOME/.claude-hud/$target"
-cd "$HOME/.claude-hud/$target"
+package="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/claude-hud/package"
+mkdir -p "$package"
+cd "$package"
 curl -fLO "$url/$target.tar.gz"
 curl -fLO "$url/SHA256SUMS"
 grep "$target" SHA256SUMS | shasum -a 256 -c -
@@ -62,8 +63,10 @@ macOS 安装包没有 Apple 开发者签名。用浏览器下载的文件可能�
 ```powershell
 $target = "x86_64-pc-windows-msvc"
 $url = "https://github.com/aidenxlabs/claude-hud/releases/latest/download"
-New-Item -ItemType Directory -Force "$HOME/.claude-hud/$target" | Out-Null
-cd "$HOME/.claude-hud/$target"
+$config = if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { "$HOME/.claude" }
+$package = "$config/plugins/claude-hud/package"
+New-Item -ItemType Directory -Force $package | Out-Null
+cd $package
 Invoke-WebRequest "$url/$target.tar.gz" -OutFile "$target.tar.gz"
 Invoke-WebRequest "$url/SHA256SUMS" -OutFile SHA256SUMS
 (Get-FileHash "$target.tar.gz").Hash
@@ -89,7 +92,10 @@ rustup target add wasm32-unknown-unknown
 cargo fetch --locked
 cargo build --frozen --release -p host --target "$target"
 cargo run --frozen -p tools -- package --target "$target"
-cd "target/distribution/$target"
+package="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/claude-hud/package"
+mkdir -p "$package"
+cp -R "target/distribution/$target/." "$package/"
+cd "$package"
 ```
 
 <details>
@@ -105,14 +111,18 @@ rustup target add wasm32-unknown-unknown
 cargo fetch --locked
 cargo build --frozen --release -p host --target "$target"
 cargo run --frozen -p tools -- package --target "$target"
-cd "target/distribution/$target"
+$config = if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { "$HOME/.claude" }
+$package = "$config/plugins/claude-hud/package"
+New-Item -ItemType Directory -Force $package | Out-Null
+Copy-Item -Recurse -Force "target/distribution/$target/*" $package
+cd $package
 ```
 
 </details>
 
 ### 安装本地插件
 
-完成上面任一种方式后，当前目录就是插件目录，其中包含 `.claude-plugin/`、`skills/` 和 `bin/`。
+上面两种方式都会把插件放到 `~/.claude/plugins/claude-hud/package`（设置了 `$CLAUDE_CONFIG_DIR` 时，放到该目录下的对应位置），并进入这个目录。其中包含 `.claude-plugin/`、`skills/` 和 `bin/`。
 
 在该目录执行以下命令。`"$PWD"` 会传入当前目录的绝对路径。
 
@@ -134,13 +144,13 @@ claude plugin list
 
 ### 更新
 
-请保留注册为本地市场的目录。执行 `cargo clean` 也会删除 `target/distribution/` 下的插件。
+Claude Code 从 `~/.claude/plugins/claude-hud/package` 读取插件，请保留这个目录。更新时先把它移到别处，例如改名为 `package.old`，不要直接覆盖。
 
-从源码安装时，回到仓库根目录运行 `git pull --ff-only`，把原来的 `target/distribution/<target>` 目录移到别处备份，再从设置 `target` 变量开始重新执行构建命令，直到 `package` 完成。打包工具会拒绝覆盖已有目录。使用安装包时，将新版解压到原路径。新开会话或执行 `/reload-plugins`，再通过 `/claude-hud:hud 重新安装状态栏` 更新本机启动器。确认新版正常后再清理旧包。
+从源码安装时，回到仓库根目录运行 `git pull --ff-only`，删除原来的 `target/distribution/<target>` 目录，再从设置 `target` 变量开始重新执行后面的构建命令。打包工具会拒绝覆盖已有目录。使用安装包时，重新执行下载命令。新开会话或执行 `/reload-plugins`，再通过 `/claude-hud:hud 重新安装状态栏` 更新本机启动器。确认新版正常后再删除 `package.old`。
 
 **从旧版启动器迁移时**，通过插件技能执行一次安装即可沿用原配置和费用记录。如果已有其他状态栏，确认原命令后再决定是否替换。
 
-**回退与卸载时**，如果原来已有设置文件，安装结果中的 `backupPath` 会给出备份路径。只恢复 `~/.claude/settings.json` 中原来的 `statusLine` 字段。如果该字段是 HUD 新增的，删除该字段即可。设置了 `CLAUDE_CONFIG_DIR` 时，请使用该目录下的 `settings.json`。仅卸载插件会保留已安装的状态栏。如需同时移除插件和市场，再执行上方的两条移除命令。
+**回退与卸载时**，如果原来已有设置文件，安装结果中的 `backupPath` 会给出备份路径。只恢复 `~/.claude/settings.json` 中原来的 `statusLine` 字段。如果该字段是 HUD 新增的，删除该字段即可。设置了 `CLAUDE_CONFIG_DIR` 时，请使用该目录下的 `settings.json`。仅卸载插件会保留已安装的状态栏。如需同时移除插件和市场，再执行上方的两条移除命令，然后删除 `~/.claude/plugins/claude-hud/package`。
 
 ## 显示效果
 
